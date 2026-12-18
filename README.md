@@ -18,13 +18,18 @@
   <img src="screenshots/dashboard-day.png" alt="LLM Hub Daylight Mario Kingdom Dashboard" width="100%" />
 </p>
 
-| 🌙 地下城堡暗夜模式 (Underground Dark Mode) | 📡 免费额度雷达 & 懒人开张 (Free-Tier Radar) |
+| 🌙 地下城堡暗夜模式 (Underground Dark Mode) | ✨ 街机启动 & 雷达扫描动效 (Arcade Coin Splash) |
 | :---: | :---: |
-| ![Underground Dark Mode](screenshots/dashboard-dark.png) | ![Free-Tier Radar](screenshots/free-radar.png) |
+| ![Underground Dark Mode](screenshots/dashboard-dark.png) | ![Arcade Coin Splash](screenshots/arcade-splash.png) |
 
-| ⭐ T1 / T2 / T3 模型池 & 3 步体检 (Tiered Pool) | 🎮 摸鱼冲刺 · 踩扁 429 小关 (Coin Rush Mini-Stage) |
+| 📡 免费额度雷达 & 懒人开张 (Free-Tier Radar) | ⭐ T1 / T2 / T3 模型池 & 3 步体检 (Tiered Pool) |
 | :---: | :---: |
-| ![Tiered Model Pool](screenshots/model-pool.png) | ![Coin Rush Mini-Stage](screenshots/coin-rush.png) |
+| ![Free-Tier Radar](screenshots/free-radar.png) | ![Tiered Model Pool](screenshots/model-pool.png) |
+
+<p align="center">
+  <strong>🎮 摸鱼冲刺 · 踩扁 429 小关 (Coin Rush Mini-Stage)</strong><br/>
+  <img src="screenshots/coin-rush.png" alt="Coin Rush Mini-Stage" width="76%" />
+</p>
 
 ---
 
