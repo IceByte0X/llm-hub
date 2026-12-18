@@ -103,6 +103,29 @@ func TestParseScutilProxy(t *testing.T) {
 	}
 }
 
+func TestParseWindowsRegProxy(t *testing.T) {
+	sample := `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
+    ProxyEnable    REG_DWORD    0x1
+    ProxyServer    REG_SZ    127.0.0.1:7897`
+	res := ParseWindowsRegProxy(sample)
+	if res.ProxyURL != "http://127.0.0.1:7897" || res.Source != "windows-registry" {
+		t.Fatalf("expected http://127.0.0.1:7897, got %+v", res)
+	}
+
+	perScheme := `    ProxyEnable    REG_DWORD    0x1
+    ProxyServer    REG_SZ    http=127.0.0.1:7890;https=127.0.0.1:7891`
+	res2 := ParseWindowsRegProxy(perScheme)
+	if res2.ProxyURL != "http://127.0.0.1:7891" {
+		t.Fatalf("expected https proxy, got %+v", res2)
+	}
+
+	off := `    ProxyEnable    REG_DWORD    0x0
+    ProxyServer    REG_SZ    127.0.0.1:7897`
+	if got := ParseWindowsRegProxy(off); got.ProxyURL != "" {
+		t.Fatalf("expected empty when disabled, got %+v", got)
+	}
+}
+
 func TestParseAndFetchProviderModels(t *testing.T) {
 	oaiMock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/models" {

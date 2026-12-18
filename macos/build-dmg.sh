@@ -14,11 +14,12 @@ DMG_PATH="$RELEASE_DIR/LLM-Hub-${VERSION}-macos-arm64.dmg"
 rm -rf "$RELEASE_DIR" "$BUILD_DIR"
 mkdir -p "$RELEASE_DIR" "$BUILD_DIR"
 
-echo "==> [1/6] Building llm-hubd (darwin/arm64 & linux/amd64)..."
+echo "==> [1/6] Building llm-hubd (darwin/arm64, windows/amd64, linux/amd64)..."
 (
   cd "$ROOT_DIR"
-  CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o "$BUILD_DIR/llm-hubd-darwin-arm64" ./cmd/llm-hubd
-  CGO_ENABLED=0 GOOS=linux  GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$BUILD_DIR/llm-hubd-linux-amd64"  ./cmd/llm-hubd
+  CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o "$BUILD_DIR/llm-hubd-darwin-arm64"  ./cmd/llm-hubd
+  CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$BUILD_DIR/llm-hub-windows-amd64.exe" ./cmd/llm-hubd
+  CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$BUILD_DIR/llm-hubd-linux-amd64"   ./cmd/llm-hubd
 )
 
 echo "==> [2/6] Generating AppIcon.icns..."
@@ -69,8 +70,37 @@ hdiutil create \
 
 hdiutil verify "$DMG_PATH"
 
-echo "==> [6/6] Packaging cross-platform headless daemon tarballs & SHA256SUMS..."
-mkdir -p "$BUILD_DIR/pkg-darwin" "$BUILD_DIR/pkg-linux"
+echo "==> [6/6] Packaging Windows ZIP, cross-platform headless daemon tarballs & SHA256SUMS..."
+mkdir -p "$BUILD_DIR/pkg-darwin" "$BUILD_DIR/pkg-linux" "$BUILD_DIR/pkg-windows"
+
+cp "$BUILD_DIR/llm-hub-windows-amd64.exe" "$BUILD_DIR/pkg-windows/llm-hub.exe"
+cp "$ROOT_DIR/README.md" "$ROOT_DIR/LICENSE" "$BUILD_DIR/pkg-windows/"
+cat > "$BUILD_DIR/pkg-windows/Start-LLM-Hub.bat" <<'BAT'
+@echo off
+chcp 65001 >nul
+title LLM Hub - Local Free LLM Gateway
+echo ====================================================
+echo   LLM Hub - Starting Local Free LLM Gateway...
+echo   Press Ctrl+C to stop the gateway cleanly.
+echo ====================================================
+"%~dp0llm-hub.exe" --open
+pause
+BAT
+cat > "$BUILD_DIR/pkg-windows/Start-LLM-Hub-Silent.vbs" <<'VBS'
+Set WshShell = CreateObject("WScript.Shell")
+strPath = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName)
+WshShell.Run """" & strPath & "\llm-hub.exe"" --open", 0, False
+VBS
+cat > "$BUILD_DIR/pkg-windows/README-Windows.txt" <<'TXT'
+LLM Hub (Windows x64) 使用说明
+==============================
+1. 双击「Start-LLM-Hub.bat」即可启动本地网关并自动在浏览器打开马里奥街机控制台（默认 http://127.0.0.1:8790）。
+2. 如希望无黑框后台常驻运行，可双击「Start-LLM-Hub-Silent.vbs」（需要退出时在任务管理器结束 llm-hub.exe）。
+3. 系统会自动读取 Windows 系统代理（IE/Clash/v2rayN 等），数据保存在 %APPDATA%\LLMHub\state.json。
+4. 首次运行如 Windows SmartScreen 弹出未签名提示，点「更多信息」→「仍要运行」即可。
+TXT
+(cd "$BUILD_DIR/pkg-windows" && zip -q -r "$RELEASE_DIR/LLM-Hub-${VERSION}-windows-amd64.zip" .)
+
 cp "$BUILD_DIR/llm-hubd-darwin-arm64" "$BUILD_DIR/pkg-darwin/llm-hubd"
 cp "$ROOT_DIR/README.md" "$ROOT_DIR/LICENSE" "$BUILD_DIR/pkg-darwin/"
 chmod +x "$BUILD_DIR/pkg-darwin/llm-hubd"
@@ -85,6 +115,7 @@ tar -czf "$RELEASE_DIR/llm-hubd-${VERSION}-linux-amd64.tar.gz" -C "$BUILD_DIR/pk
   cd "$RELEASE_DIR"
   shasum -a 256 \
     "LLM-Hub-${VERSION}-macos-arm64.dmg" \
+    "LLM-Hub-${VERSION}-windows-amd64.zip" \
     "llm-hubd-${VERSION}-macos-arm64.tar.gz" \
     "llm-hubd-${VERSION}-linux-amd64.tar.gz" > SHA256SUMS.txt
 )

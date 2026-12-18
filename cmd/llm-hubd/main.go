@@ -9,8 +9,10 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -35,7 +37,8 @@ func main() {
 	}
 	addrFlag := flag.String("addr", defaultAddr, "preferred listen address (host:port)")
 	strictAddr := flag.Bool("strict-addr", false, "fail instead of falling back if preferred port is occupied by another service")
-	dataDirFlag := flag.String("data-dir", "", "override data directory (default: ~/Library/Application Support/LLMHub)")
+	dataDirFlag := flag.String("data-dir", "", "override data directory (default: OS user config dir)")
+	openBrowserFlag := flag.Bool("open", false, "open the web arcade console in the default browser on launch")
 	flag.Parse()
 
 	dataDir := *dataDirFlag
@@ -54,6 +57,9 @@ func main() {
 	}
 	if alreadyRunning {
 		log.Printf("[llm-hubd] existing healthy llm-hubd already running at http://%s", actualAddr)
+		if *openBrowserFlag {
+			openBrowser("http://" + actualAddr)
+		}
 		return
 	}
 
@@ -83,6 +89,13 @@ func main() {
 			log.Fatalf("[llm-hubd] serve error: %v", err)
 		}
 	}()
+
+	if *openBrowserFlag {
+		go func(url string) {
+			time.Sleep(350 * time.Millisecond)
+			openBrowser(url)
+		}("http://" + actualAddr)
+	}
 
 	<-ctx.Done()
 	log.Printf("[llm-hubd] shutting down...")
@@ -168,4 +181,17 @@ func writeRuntimeFile(path string, info runtimeInfo) {
 	if err := os.WriteFile(tmp, b, 0o600); err == nil {
 		_ = os.Rename(tmp, path)
 	}
+}
+
+func openBrowser(u string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
+	case "darwin":
+		cmd = exec.Command("open", u)
+	default:
+		cmd = exec.Command("xdg-open", u)
+	}
+	_ = cmd.Start()
 }

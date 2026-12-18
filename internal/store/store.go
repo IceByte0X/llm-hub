@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -32,16 +33,25 @@ type Store struct {
 	nowFunc  func() time.Time
 }
 
-// DefaultDataDir returns ~/Library/Application Support/LLMHub or LLM_HUB_DATA_DIR override.
+// DefaultDataDir returns the OS-appropriate persistent config directory or LLM_HUB_DATA_DIR override.
+// macOS: ~/Library/Application Support/LLMHub
+// Windows: %APPDATA%\LLMHub
+// Linux: ~/.config/llm-hub
 func DefaultDataDir() string {
 	if env := strings.TrimSpace(os.Getenv("LLM_HUB_DATA_DIR")); env != "" {
 		return env
+	}
+	if cfgDir, err := os.UserConfigDir(); err == nil && cfgDir != "" {
+		if runtime.GOOS == "linux" {
+			return filepath.Join(cfgDir, "llm-hub")
+		}
+		return filepath.Join(cfgDir, "LLMHub")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		return filepath.Join(".", ".llm-hub-data")
 	}
-	return filepath.Join(home, "Library", "Application Support", "LLMHub")
+	return filepath.Join(home, ".llm-hub-data")
 }
 
 // New opens or initializes a Store in dataDir.

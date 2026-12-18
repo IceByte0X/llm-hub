@@ -21,8 +21,8 @@ func DetectSystemProxy() string {
 	return DetectSystemProxyInfo().ProxyURL
 }
 
-// DetectSystemProxyInfo detects the system proxy from macOS `scutil --proxy` first,
-// falling back to standard proxy environment variables.
+// DetectSystemProxyInfo detects the system proxy from macOS `scutil --proxy` or
+// Windows Registry (`Internet Settings`), falling back to standard proxy environment variables.
 func DetectSystemProxyInfo() ProxyDetectResult {
 	if runtime.GOOS == "darwin" {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -33,6 +33,15 @@ func DetectSystemProxyInfo() ProxyDetectResult {
 		}
 		if err == nil {
 			if res := ParseScutilProxy(string(out)); res.ProxyURL != "" {
+				return res
+			}
+		}
+	} else if runtime.GOOS == "windows" {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		out, err := exec.CommandContext(ctx, "reg", "query", `HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings`).Output()
+		if err == nil {
+			if res := ParseWindowsRegProxy(string(out)); res.ProxyURL != "" {
 				return res
 			}
 		}
@@ -89,4 +98,56 @@ func ParseScutilProxy(output string) ProxyDetectResult {
 		}
 	}
 	return ProxyDetectResult{Source: "none"}
+}
+
+// ParseWindowsRegProxy parses `reg query HKCU\...\Internet Settings` output into a usable proxy URL.
+func ParseWindowsRegProxy(output string) ProxyDetectResult {
+	var enabled bool
+	var server string
+	for _, rawLine := range strings.Split(output, "\n") {
+		fields := strings.Fields(rawLine)
+		if len(fields) < 3 {
+			continue
+		}
+		key := strings.ToLower(fields[0])
+		val := strings.TrimSpace(strings.Join(fields[2:], " "))
+		switch key {
+		case "proxyenable":
+			if val == "0x1" || val == "1" {
+				enabled = true
+			}
+		case "proxyserver":
+			server = val
+		}
+	}
+	if !enabled || server == "" {
+		return ProxyDetectResult{Source: "none"}
+	}
+	// Handle per-scheme format like "http=127.0.0.1:7890;https=127.0.0.1:7890"
+	if strings.Contains(server, "=") {
+		picked := ""
+		for _, part := range strings.Split(server, ";") {
+			part = strings.TrimSpace(part)
+			if k, v, ok := strings.Cut(part, "="); ok {
+				k = strings.ToLower(strings.TrimSpace(k))
+				v = strings.TrimSpace(v)
+				if k == "https" || (k == "http" && picked == "") {
+					picked = v
+				} else if k == "socks" && picked == "" {
+					picked = "socks5://" + v
+				}
+			}
+		}
+		server = picked
+	}
+	if server == "" {
+		return ProxyDetectResult{Source: "none"}
+	}
+	if !strings.Contains(server, "://") {
+		server = "http://" + server
+	}
+	return ProxyDetectResult{
+		ProxyURL: server,
+		Source:   "windows-registry",
+	}
 }

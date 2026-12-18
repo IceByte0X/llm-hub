@@ -83,7 +83,12 @@ flowchart LR
    ```
 4. Closing the window keeps the ~12 MB daemon running in the background; click the Menu Bar `¥ Hub` status item to view live savings, toggle LaunchAgent auto-start, or quit completely.
 
-### Option 2: Headless Binary (`llm-hubd` for macOS / Linux)
+### Option 2: Windows x64 (`.zip` — Zero Install)
+
+1. Download **`LLM-Hub-v1.1.0-windows-amd64.zip`** from [GitHub Releases](https://github.com/IceByte0X/llm-hub/releases/latest) and extract it.
+2. Double-click **`Start-LLM-Hub.bat`** (or **`Start-LLM-Hub-Silent.vbs`** for silent background mode without a console window) — it automatically launches the gateway, detects your Windows system proxy, and opens the arcade console at `http://127.0.0.1:8790`.
+
+### Option 3: Headless Binary (`llm-hubd` for macOS / Linux)
 
 Download `llm-hubd-v1.1.0-macos-arm64.tar.gz` or `llm-hubd-v1.1.0-linux-amd64.tar.gz` from [Releases](https://github.com/IceByte0X/llm-hub/releases/latest):
 
@@ -93,7 +98,7 @@ tar -xzf llm-hubd-v1.1.0-*.tar.gz
 # Opens http://127.0.0.1:8790 (auto-falls back to 8791+ if port is busy)
 ```
 
-### Option 3: Build from Source
+### Option 4: Build from Source
 
 ```bash
 git clone https://github.com/IceByte0X/llm-hub.git
