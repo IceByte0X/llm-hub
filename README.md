@@ -6,8 +6,25 @@
 
 [![Go 1.22+](https://img.shields.io/badge/Go-1.22%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
 [![macOS Native App](https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20DMG-F59E0B?style=flat-square&logo=apple&logoColor=white)](#installation--安装方式)
+[![Windows x64](https://img.shields.io/badge/Windows-x64%20ZIP-0078D6?style=flat-square&logo=windows&logoColor=white)](#option-2-windows-x64-zip--zero-install)
 [![RAM ~12MB](https://img.shields.io/badge/Memory-~12MB%20RSS-22C55E?style=flat-square)](#architecture--架构一览)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
+
+---
+
+## Screenshots / 界面预览
+
+<p align="center">
+  <img src="screenshots/dashboard-day.png" alt="LLM Hub Daylight Mario Kingdom Dashboard" width="100%" />
+</p>
+
+| 🌙 地下城堡暗夜模式 (Underground Dark Mode) | 📡 免费额度雷达 & 懒人开张 (Free-Tier Radar) |
+| :---: | :---: |
+| ![Underground Dark Mode](screenshots/dashboard-dark.png) | ![Free-Tier Radar](screenshots/free-radar.png) |
+
+| ⭐ T1 / T2 / T3 模型池 & 3 步体检 (Tiered Pool) | 🎮 摸鱼冲刺 · 踩扁 429 小关 (Coin Rush Mini-Stage) |
+| :---: | :---: |
+| ![Tiered Model Pool](screenshots/model-pool.png) | ![Coin Rush Mini-Stage](screenshots/coin-rush.png) |
 
 ---
 
