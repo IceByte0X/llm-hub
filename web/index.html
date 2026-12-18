@@ -1,0 +1,1861 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-motion="full" data-font="pixel">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LLM Hub · 超级玛丽省钱街机控制台</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Custom 16x16 Mario-Style Pixel-Art SVG Icon Sprite Sheet (Zero OS Emojis) -->
+  <svg id="pxSpriteSheet" class="px-sprite-sheet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <!-- Coin: Golden Mario Coin with highlight -->
+      <symbol id="px-coin" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="6" height="1" fill="#78350f"/>
+        <rect x="4" y="2" width="1" height="1" fill="#78350f"/><rect x="11" y="2" width="1" height="1" fill="#78350f"/>
+        <rect x="3" y="3" width="1" height="10" fill="#78350f"/><rect x="12" y="3" width="1" height="10" fill="#78350f"/>
+        <rect x="4" y="13" width="1" height="1" fill="#78350f"/><rect x="11" y="13" width="1" height="1" fill="#78350f"/>
+        <rect x="5" y="14" width="6" height="1" fill="#78350f"/>
+        <rect x="5" y="2" width="6" height="12" fill="#facc15"/>
+        <rect x="4" y="3" width="8" height="10" fill="#facc15"/>
+        <rect x="10" y="3" width="2" height="10" fill="#d97706"/>
+        <rect x="5" y="13" width="6" height="1" fill="#d97706"/>
+        <rect x="5" y="3" width="2" height="2" fill="#fef9c3"/>
+        <rect x="7" y="4" width="2" height="8" fill="#b45309"/>
+        <rect x="7" y="4" width="1" height="7" fill="#fef08a"/>
+      </symbol>
+
+      <!-- Star: Super Star with pixel eyes -->
+      <symbol id="px-star" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="2" height="1" fill="#78350f"/>
+        <rect x="6" y="2" width="1" height="2" fill="#78350f"/><rect x="9" y="2" width="1" height="2" fill="#78350f"/>
+        <rect x="1" y="5" width="5" height="1" fill="#78350f"/><rect x="10" y="5" width="5" height="1" fill="#78350f"/>
+        <rect x="1" y="6" width="1" height="2" fill="#78350f"/><rect x="14" y="6" width="1" height="2" fill="#78350f"/>
+        <rect x="2" y="8" width="2" height="1" fill="#78350f"/><rect x="12" y="8" width="2" height="1" fill="#78350f"/>
+        <rect x="3" y="9" width="1" height="2" fill="#78350f"/><rect x="12" y="9" width="1" height="2" fill="#78350f"/>
+        <rect x="2" y="11" width="1" height="3" fill="#78350f"/><rect x="13" y="11" width="1" height="3" fill="#78350f"/>
+        <rect x="3" y="14" width="3" height="1" fill="#78350f"/><rect x="10" y="14" width="3" height="1" fill="#78350f"/>
+        <rect x="6" y="12" width="4" height="1" fill="#78350f"/>
+        <rect x="7" y="2" width="2" height="4" fill="#fde047"/>
+        <rect x="6" y="4" width="4" height="2" fill="#fde047"/>
+        <rect x="2" y="6" width="12" height="2" fill="#fde047"/>
+        <rect x="4" y="8" width="8" height="4" fill="#facc15"/>
+        <rect x="3" y="11" width="3" height="3" fill="#f59e0b"/>
+        <rect x="10" y="11" width="3" height="3" fill="#f59e0b"/>
+        <rect x="7" y="3" width="1" height="2" fill="#fef9c3"/>
+        <rect x="3" y="6" width="2" height="1" fill="#fef9c3"/>
+        <rect x="6" y="7" width="1" height="3" fill="#1e1b18"/>
+        <rect x="9" y="7" width="1" height="3" fill="#1e1b18"/>
+      </symbol>
+
+      <!-- Neon Star: Electric Cyan & Gold Super Star for Underground Dark Mode -->
+      <symbol id="px-star-neon" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="2" height="1" fill="#083344"/>
+        <rect x="6" y="2" width="1" height="2" fill="#083344"/><rect x="9" y="2" width="1" height="2" fill="#083344"/>
+        <rect x="1" y="5" width="5" height="1" fill="#083344"/><rect x="10" y="5" width="5" height="1" fill="#083344"/>
+        <rect x="1" y="6" width="1" height="2" fill="#083344"/><rect x="14" y="6" width="1" height="2" fill="#083344"/>
+        <rect x="2" y="8" width="2" height="1" fill="#083344"/><rect x="12" y="8" width="2" height="1" fill="#083344"/>
+        <rect x="3" y="9" width="1" height="2" fill="#083344"/><rect x="12" y="9" width="1" height="2" fill="#083344"/>
+        <rect x="2" y="11" width="1" height="3" fill="#083344"/><rect x="13" y="11" width="1" height="3" fill="#083344"/>
+        <rect x="3" y="14" width="3" height="1" fill="#083344"/><rect x="10" y="14" width="3" height="1" fill="#083344"/>
+        <rect x="6" y="12" width="4" height="1" fill="#083344"/>
+        <rect x="7" y="2" width="2" height="4" fill="#67e8f9"/>
+        <rect x="6" y="4" width="4" height="2" fill="#22d3ee"/>
+        <rect x="2" y="6" width="12" height="2" fill="#22d3ee"/>
+        <rect x="4" y="8" width="8" height="4" fill="#fde047"/>
+        <rect x="3" y="11" width="3" height="3" fill="#06b6d4"/>
+        <rect x="10" y="11" width="3" height="3" fill="#06b6d4"/>
+        <rect x="7" y="3" width="1" height="2" fill="#ecfeff"/>
+        <rect x="3" y="6" width="2" height="1" fill="#ecfeff"/>
+        <rect x="6" y="7" width="1" height="3" fill="#0f172a"/>
+        <rect x="9" y="7" width="1" height="3" fill="#0f172a"/>
+      </symbol>
+
+      <!-- Original Pixel Coin-Mascot Buddy (Golden ?-Block Buddy with Arcade Cap & Hands) -->
+      <symbol id="px-mascot-buddy" viewBox="0 0 24 24" shape-rendering="crispEdges">
+        <!-- Red Arcade Cap -->
+        <rect x="7" y="2" width="10" height="2" fill="#dc2626"/>
+        <rect x="6" y="4" width="13" height="2" fill="#ef4444"/>
+        <rect x="10" y="3" width="4" height="2" fill="#fef9c3"/>
+        <rect x="5" y="5" width="15" height="1" fill="#7f1d1d"/>
+        <!-- Raised Pixel Hands -->
+        <rect x="2" y="9" width="3" height="3" fill="#fef3c7"/>
+        <rect x="2" y="8" width="3" height="1" fill="#78350f"/>
+        <rect x="1" y="9" width="1" height="3" fill="#78350f"/>
+        <rect x="19" y="9" width="3" height="3" fill="#fef3c7"/>
+        <rect x="19" y="8" width="3" height="1" fill="#78350f"/>
+        <rect x="22" y="9" width="1" height="3" fill="#78350f"/>
+        <!-- Golden Block Body -->
+        <rect x="5" y="6" width="14" height="13" fill="#78350f"/>
+        <rect x="6" y="7" width="12" height="11" fill="#f59e0b"/>
+        <rect x="6" y="7" width="12" height="2" fill="#fde047"/>
+        <rect x="6" y="7" width="2" height="11" fill="#fbbf24"/>
+        <rect x="16" y="8" width="2" height="10" fill="#d97706"/>
+        <rect x="7" y="16" width="11" height="2" fill="#d97706"/>
+        <!-- Corner Rivets -->
+        <rect x="7" y="8" width="1" height="1" fill="#92400e"/>
+        <rect x="16" y="8" width="1" height="1" fill="#92400e"/>
+        <!-- Cute Eyes & Rosy Cheeks -->
+        <rect x="8" y="10" width="2" height="3" fill="#1e1b18"/>
+        <rect x="8" y="10" width="1" height="1" fill="#ffffff"/>
+        <rect x="14" y="10" width="2" height="3" fill="#1e1b18"/>
+        <rect x="14" y="10" width="1" height="1" fill="#ffffff"/>
+        <rect x="7" y="13" width="2" height="1" fill="#fb7185"/>
+        <rect x="15" y="13" width="2" height="1" fill="#fb7185"/>
+        <!-- Happy Smile -->
+        <rect x="10" y="14" width="4" height="1" fill="#78350f"/>
+        <rect x="11" y="15" width="2" height="1" fill="#fef9c3"/>
+        <!-- Little Pixel Boots -->
+        <rect x="7" y="19" width="4" height="3" fill="#92400e"/>
+        <rect x="13" y="19" width="4" height="3" fill="#92400e"/>
+        <rect x="6" y="21" width="5" height="1" fill="#451a03"/>
+        <rect x="13" y="21" width="5" height="1" fill="#451a03"/>
+      </symbol>
+
+      <!-- Mushroom: Super Mushroom red cap with white spots -->
+      <symbol id="px-mushroom" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="6" height="1" fill="#450a0a"/>
+        <rect x="3" y="2" width="2" height="1" fill="#450a0a"/><rect x="11" y="2" width="2" height="1" fill="#450a0a"/>
+        <rect x="2" y="3" width="1" height="2" fill="#450a0a"/><rect x="13" y="3" width="1" height="2" fill="#450a0a"/>
+        <rect x="1" y="5" width="1" height="5" fill="#450a0a"/><rect x="14" y="5" width="1" height="5" fill="#450a0a"/>
+        <rect x="2" y="10" width="12" height="1" fill="#450a0a"/>
+        <rect x="5" y="2" width="6" height="8" fill="#ef4444"/>
+        <rect x="3" y="3" width="10" height="7" fill="#ef4444"/>
+        <rect x="2" y="5" width="12" height="5" fill="#dc2626"/>
+        <rect x="3" y="3" width="10" height="3" fill="#ef4444"/>
+        <rect x="6" y="3" width="4" height="3" fill="#fffbeb"/>
+        <rect x="2" y="6" width="2" height="3" fill="#fffbeb"/>
+        <rect x="12" y="6" width="2" height="3" fill="#fffbeb"/>
+        <rect x="4" y="11" width="1" height="3" fill="#450a0a"/><rect x="11" y="11" width="1" height="3" fill="#450a0a"/>
+        <rect x="5" y="14" width="6" height="1" fill="#450a0a"/>
+        <rect x="5" y="11" width="6" height="3" fill="#fef3c7"/>
+        <rect x="6" y="11" width="1" height="2" fill="#1e1b18"/>
+        <rect x="9" y="11" width="1" height="2" fill="#1e1b18"/>
+      </symbol>
+
+      <!-- 1-UP Green Mushroom -->
+      <symbol id="px-oneup" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="6" height="1" fill="#052e16"/>
+        <rect x="3" y="2" width="2" height="1" fill="#052e16"/><rect x="11" y="2" width="2" height="1" fill="#052e16"/>
+        <rect x="2" y="3" width="1" height="2" fill="#052e16"/><rect x="13" y="3" width="1" height="2" fill="#052e16"/>
+        <rect x="1" y="5" width="1" height="5" fill="#052e16"/><rect x="14" y="5" width="1" height="5" fill="#052e16"/>
+        <rect x="2" y="10" width="12" height="1" fill="#052e16"/>
+        <rect x="5" y="2" width="6" height="8" fill="#22c55e"/>
+        <rect x="3" y="3" width="10" height="7" fill="#22c55e"/>
+        <rect x="2" y="5" width="12" height="5" fill="#16a34a"/>
+        <rect x="6" y="3" width="4" height="3" fill="#f0fdf4"/>
+        <rect x="2" y="6" width="2" height="3" fill="#f0fdf4"/>
+        <rect x="12" y="6" width="2" height="3" fill="#f0fdf4"/>
+        <rect x="4" y="11" width="1" height="3" fill="#052e16"/><rect x="11" y="11" width="1" height="3" fill="#052e16"/>
+        <rect x="5" y="14" width="6" height="1" fill="#052e16"/>
+        <rect x="5" y="11" width="6" height="3" fill="#fef3c7"/>
+        <rect x="6" y="11" width="1" height="2" fill="#1e1b18"/>
+        <rect x="9" y="11" width="1" height="2" fill="#1e1b18"/>
+      </symbol>
+
+      <!-- Fire Flower -->
+      <symbol id="px-fireflower" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="1" width="8" height="1" fill="#7f1d1d"/>
+        <rect x="2" y="2" width="2" height="1" fill="#7f1d1d"/><rect x="12" y="2" width="2" height="1" fill="#7f1d1d"/>
+        <rect x="1" y="3" width="1" height="5" fill="#7f1d1d"/><rect x="14" y="3" width="1" height="5" fill="#7f1d1d"/>
+        <rect x="2" y="8" width="2" height="1" fill="#7f1d1d"/><rect x="12" y="8" width="2" height="1" fill="#7f1d1d"/>
+        <rect x="4" y="9" width="8" height="1" fill="#7f1d1d"/>
+        <rect x="4" y="2" width="8" height="7" fill="#ef4444"/>
+        <rect x="2" y="3" width="12" height="5" fill="#ef4444"/>
+        <rect x="3" y="3" width="10" height="5" fill="#f97316"/>
+        <rect x="5" y="4" width="6" height="3" fill="#fef08a"/>
+        <rect x="6" y="4" width="1" height="2" fill="#1e1b18"/>
+        <rect x="9" y="4" width="1" height="2" fill="#1e1b18"/>
+        <rect x="7" y="10" width="2" height="5" fill="#16a34a"/>
+        <rect x="3" y="11" width="4" height="2" fill="#22c55e"/>
+        <rect x="9" y="11" width="4" height="2" fill="#22c55e"/>
+        <rect x="4" y="13" width="2" height="1" fill="#15803d"/>
+        <rect x="10" y="13" width="2" height="1" fill="#15803d"/>
+      </symbol>
+
+      <!-- Golden ? Question Block -->
+      <symbol id="px-qblock" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="1" y="1" width="14" height="14" fill="#78350f"/>
+        <rect x="2" y="2" width="12" height="12" fill="#f59e0b"/>
+        <rect x="2" y="2" width="12" height="2" fill="#fde047"/>
+        <rect x="2" y="2" width="2" height="12" fill="#fbbf24"/>
+        <rect x="12" y="3" width="2" height="11" fill="#b45309"/>
+        <rect x="3" y="12" width="11" height="2" fill="#b45309"/>
+        <rect x="3" y="3" width="1" height="1" fill="#78350f"/>
+        <rect x="12" y="3" width="1" height="1" fill="#78350f"/>
+        <rect x="3" y="12" width="1" height="1" fill="#78350f"/>
+        <rect x="12" y="12" width="1" height="1" fill="#78350f"/>
+        <rect x="6" y="4" width="4" height="1" fill="#fffbeb"/>
+        <rect x="5" y="5" width="2" height="2" fill="#fffbeb"/>
+        <rect x="9" y="5" width="2" height="3" fill="#fffbeb"/>
+        <rect x="7" y="8" width="2" height="2" fill="#fffbeb"/>
+        <rect x="7" y="11" width="2" height="2" fill="#fffbeb"/>
+      </symbol>
+
+      <!-- Classic Mario Terracotta Brick Block -->
+      <symbol id="px-brick" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="1" y="1" width="14" height="14" fill="#431407"/>
+        <rect x="2" y="2" width="5" height="3" fill="#ea580c"/>
+        <rect x="2" y="2" width="5" height="1" fill="#fdba74"/>
+        <rect x="8" y="2" width="6" height="3" fill="#ea580c"/>
+        <rect x="8" y="2" width="6" height="1" fill="#fdba74"/>
+        <rect x="2" y="6" width="3" height="3" fill="#c2410c"/>
+        <rect x="6" y="6" width="5" height="3" fill="#ea580c"/>
+        <rect x="6" y="6" width="5" height="1" fill="#fb923c"/>
+        <rect x="12" y="6" width="2" height="3" fill="#c2410c"/>
+        <rect x="2" y="10" width="6" height="4" fill="#c2410c"/>
+        <rect x="2" y="10" width="6" height="1" fill="#fb923c"/>
+        <rect x="9" y="10" width="5" height="4" fill="#9a3412"/>
+        <rect x="9" y="10" width="5" height="1" fill="#ea580c"/>
+      </symbol>
+
+      <!-- Glossy Green Warp Pipe -->
+      <symbol id="px-pipe" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="1" y="2" width="14" height="5" fill="#14532d"/>
+        <rect x="2" y="3" width="12" height="3" fill="#22c55e"/>
+        <rect x="3" y="3" width="3" height="3" fill="#86efac"/>
+        <rect x="11" y="3" width="3" height="3" fill="#15803d"/>
+        <rect x="2" y="7" width="12" height="8" fill="#14532d"/>
+        <rect x="3" y="7" width="10" height="7" fill="#22c55e"/>
+        <rect x="4" y="7" width="2" height="7" fill="#86efac"/>
+        <rect x="10" y="7" width="3" height="7" fill="#15803d"/>
+      </symbol>
+
+      <!-- Golden Pixel Padlock / Iron Coin-Gate (replaces shield emoji!) -->
+      <symbol id="px-gate" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="6" height="1" fill="#334155"/>
+        <rect x="4" y="2" width="2" height="5" fill="#94a3b8"/>
+        <rect x="10" y="2" width="2" height="5" fill="#64748b"/>
+        <rect x="5" y="2" width="6" height="1" fill="#e2e8f0"/>
+        <rect x="2" y="6" width="12" height="9" fill="#78350f"/>
+        <rect x="3" y="7" width="10" height="7" fill="#facc15"/>
+        <rect x="3" y="7" width="10" height="2" fill="#fef08a"/>
+        <rect x="11" y="8" width="2" height="6" fill="#d97706"/>
+        <rect x="7" y="9" width="2" height="2" fill="#451a03"/>
+        <rect x="7" y="11" width="2" height="2" fill="#78350f"/>
+      </symbol>
+
+      <!-- Emerald Radar Dish / Signal Wave -->
+      <symbol id="px-radar" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="8" y="2" width="3" height="1" fill="#22c55e"/>
+        <rect x="11" y="3" width="1" height="1" fill="#22c55e"/>
+        <rect x="12" y="4" width="1" height="3" fill="#22c55e"/>
+        <rect x="8" y="4" width="2" height="1" fill="#4ade80"/>
+        <rect x="10" y="5" width="1" height="2" fill="#4ade80"/>
+        <rect x="3" y="4" width="2" height="2" fill="#0f766e"/>
+        <rect x="4" y="6" width="3" height="2" fill="#14b8a6"/>
+        <rect x="5" y="8" width="4" height="2" fill="#14b8a6"/>
+        <rect x="7" y="9" width="3" height="2" fill="#0f766e"/>
+        <rect x="7" y="6" width="2" height="2" fill="#fde047"/>
+        <rect x="5" y="11" width="2" height="3" fill="#334155"/>
+        <rect x="3" y="13" width="6" height="2" fill="#1e293b"/>
+      </symbol>
+
+      <!-- Golden Wrench -->
+      <symbol id="px-wrench" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="9" y="2" width="4" height="2" fill="#f59e0b"/>
+        <rect x="8" y="3" width="2" height="4" fill="#fbbf24"/>
+        <rect x="12" y="3" width="2" height="3" fill="#b45309"/>
+        <rect x="10" y="5" width="3" height="2" fill="#f59e0b"/>
+        <rect x="7" y="6" width="3" height="2" fill="#d97706"/>
+        <rect x="5" y="8" width="3" height="2" fill="#fbbf24"/>
+        <rect x="3" y="10" width="3" height="2" fill="#f59e0b"/>
+        <rect x="2" y="11" width="3" height="3" fill="#b45309"/>
+        <rect x="3" y="12" width="1" height="1" fill="#fef08a"/>
+      </symbol>
+
+      <!-- Golden Trophy Cup -->
+      <symbol id="px-trophy" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="2" width="8" height="1" fill="#78350f"/>
+        <rect x="2" y="3" width="2" height="4" fill="#d97706"/>
+        <rect x="12" y="3" width="2" height="4" fill="#d97706"/>
+        <rect x="4" y="3" width="8" height="6" fill="#facc15"/>
+        <rect x="5" y="3" width="2" height="5" fill="#fef9c3"/>
+        <rect x="10" y="3" width="2" height="6" fill="#d97706"/>
+        <rect x="5" y="9" width="6" height="2" fill="#f59e0b"/>
+        <rect x="7" y="11" width="2" height="2" fill="#b45309"/>
+        <rect x="4" y="13" width="8" height="2" fill="#78350f"/>
+        <rect x="5" y="13" width="6" height="1" fill="#fbbf24"/>
+      </symbol>
+
+      <!-- Classic Famicom / NES Red-Gold Pixel Gamepad -->
+      <symbol id="px-gamepad" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="1" y="4" width="14" height="9" fill="#7f1d1d"/>
+        <rect x="2" y="5" width="12" height="7" fill="#fef3c7"/>
+        <rect x="2" y="5" width="12" height="2" fill="#dc2626"/>
+        <rect x="3" y="5" width="10" height="1" fill="#fbbf24"/>
+        <!-- D-Pad -->
+        <rect x="4" y="7" width="1" height="4" fill="#1e293b"/>
+        <rect x="3" y="8" width="3" height="2" fill="#1e293b"/>
+        <!-- Select / Start -->
+        <rect x="7" y="10" width="1" height="1" fill="#78350f"/>
+        <rect x="9" y="10" width="1" height="1" fill="#78350f"/>
+        <!-- A / B Buttons -->
+        <rect x="10" y="8" width="2" height="2" fill="#ef4444"/>
+        <rect x="12" y="7" width="2" height="2" fill="#ef4444"/>
+      </symbol>
+
+      <!-- Retro Speaker ON -->
+      <symbol id="px-sound-on" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="6" width="3" height="4" fill="currentColor"/>
+        <rect x="5" y="4" width="2" height="8" fill="currentColor"/>
+        <rect x="7" y="3" width="2" height="10" fill="currentColor"/>
+        <rect x="11" y="5" width="1" height="6" fill="#f59e0b"/>
+        <rect x="13" y="3" width="1" height="10" fill="#22c55e"/>
+      </symbol>
+
+      <!-- Retro Speaker OFF -->
+      <symbol id="px-sound-off" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="6" width="3" height="4" fill="currentColor"/>
+        <rect x="5" y="4" width="2" height="8" fill="currentColor"/>
+        <rect x="7" y="3" width="2" height="10" fill="currentColor"/>
+        <rect x="10" y="5" width="1" height="1" fill="#ef4444"/>
+        <rect x="11" y="6" width="1" height="1" fill="#ef4444"/>
+        <rect x="12" y="7" width="1" height="2" fill="#ef4444"/>
+        <rect x="13" y="5" width="1" height="1" fill="#ef4444"/>
+        <rect x="12" y="6" width="1" height="1" fill="#ef4444"/>
+        <rect x="11" y="9" width="1" height="1" fill="#ef4444"/>
+        <rect x="10" y="10" width="1" height="1" fill="#ef4444"/>
+        <rect x="13" y="10" width="1" height="1" fill="#ef4444"/>
+        <rect x="12" y="9" width="1" height="1" fill="#ef4444"/>
+      </symbol>
+
+      <!-- Mario Sun -->
+      <symbol id="px-sun" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="2" height="2" fill="#f59e0b"/>
+        <rect x="7" y="13" width="2" height="2" fill="#f59e0b"/>
+        <rect x="1" y="7" width="2" height="2" fill="#f59e0b"/>
+        <rect x="13" y="7" width="2" height="2" fill="#f59e0b"/>
+        <rect x="3" y="3" width="2" height="2" fill="#fbbf24"/>
+        <rect x="11" y="3" width="2" height="2" fill="#fbbf24"/>
+        <rect x="3" y="11" width="2" height="2" fill="#fbbf24"/>
+        <rect x="11" y="11" width="2" height="2" fill="#fbbf24"/>
+        <rect x="5" y="4" width="6" height="8" fill="#facc15"/>
+        <rect x="4" y="5" width="8" height="6" fill="#facc15"/>
+        <rect x="6" y="5" width="2" height="2" fill="#fef9c3"/>
+      </symbol>
+
+      <!-- Underground Crescent Moon -->
+      <symbol id="px-moon" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="6" y="2" width="4" height="2" fill="#fde047"/>
+        <rect x="4" y="4" width="4" height="2" fill="#fde047"/>
+        <rect x="3" y="6" width="4" height="4" fill="#facc15"/>
+        <rect x="4" y="10" width="4" height="2" fill="#facc15"/>
+        <rect x="6" y="12" width="5" height="2" fill="#f59e0b"/>
+        <rect x="10" y="11" width="2" height="2" fill="#f59e0b"/>
+        <rect x="11" y="4" width="2" height="2" fill="#fef9c3"/>
+      </symbol>
+
+      <!-- 4-Point Twinkle Sparkle -->
+      <symbol id="px-sparkle" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="2" height="14" fill="#facc15"/>
+        <rect x="1" y="7" width="14" height="2" fill="#facc15"/>
+        <rect x="5" y="5" width="6" height="6" fill="#fde047"/>
+        <rect x="7" y="6" width="2" height="4" fill="#fffbeb"/>
+        <rect x="6" y="7" width="4" height="2" fill="#fffbeb"/>
+        <rect x="12" y="2" width="2" height="2" fill="#38bdf8"/>
+      </symbol>
+
+      <!-- Pixel Lightning Bolt -->
+      <symbol id="px-bolt" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="8" y="1" width="4" height="2" fill="#facc15"/>
+        <rect x="6" y="3" width="4" height="2" fill="#facc15"/>
+        <rect x="4" y="5" width="5" height="2" fill="#fde047"/>
+        <rect x="3" y="7" width="10" height="2" fill="#f59e0b"/>
+        <rect x="7" y="9" width="4" height="2" fill="#facc15"/>
+        <rect x="5" y="11" width="4" height="2" fill="#f59e0b"/>
+        <rect x="4" y="13" width="3" height="2" fill="#d97706"/>
+      </symbol>
+
+      <!-- Mario Flagpole Pennant -->
+      <symbol id="px-flag" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="3" y="1" width="3" height="2" fill="#facc15"/>
+        <rect x="4" y="3" width="2" height="12" fill="#cbd5e1"/>
+        <rect x="2" y="14" width="6" height="2" fill="#78350f"/>
+        <rect x="6" y="3" width="8" height="2" fill="#22c55e"/>
+        <rect x="6" y="5" width="6" height="2" fill="#16a34a"/>
+        <rect x="6" y="7" width="4" height="2" fill="#22c55e"/>
+        <rect x="7" y="4" width="2" height="2" fill="#fef08a"/>
+      </symbol>
+
+      <!-- Pixel Arcade Cog / Gear -->
+      <symbol id="px-gear" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="6" y="1" width="4" height="2" fill="currentColor"/>
+        <rect x="6" y="13" width="4" height="2" fill="currentColor"/>
+        <rect x="1" y="6" width="2" height="4" fill="currentColor"/>
+        <rect x="13" y="6" width="2" height="4" fill="currentColor"/>
+        <rect x="3" y="3" width="2" height="2" fill="currentColor"/>
+        <rect x="11" y="3" width="2" height="2" fill="currentColor"/>
+        <rect x="3" y="11" width="2" height="2" fill="currentColor"/>
+        <rect x="11" y="11" width="2" height="2" fill="currentColor"/>
+        <rect x="4" y="4" width="8" height="8" fill="currentColor"/>
+        <rect x="6" y="6" width="4" height="4" fill="var(--surface-strong, #fff)"/>
+      </symbol>
+
+      <!-- Pixel Connector Plug -->
+      <symbol id="px-plug" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="2" height="4" fill="#94a3b8"/>
+        <rect x="9" y="1" width="2" height="4" fill="#94a3b8"/>
+        <rect x="3" y="5" width="10" height="5" fill="#f59e0b"/>
+        <rect x="4" y="6" width="8" height="2" fill="#fde047"/>
+        <rect x="5" y="10" width="6" height="2" fill="#78350f"/>
+        <rect x="7" y="12" width="2" height="3" fill="#475569"/>
+      </symbol>
+
+      <!-- Mario Castle -->
+      <symbol id="px-castle" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="1" height="3" fill="#94a3b8"/>
+        <rect x="8" y="1" width="3" height="2" fill="#ef4444"/>
+        <rect x="2" y="4" width="2" height="2" fill="#d97706"/>
+        <rect x="6" y="4" width="4" height="2" fill="#d97706"/>
+        <rect x="12" y="4" width="2" height="2" fill="#d97706"/>
+        <rect x="2" y="6" width="12" height="9" fill="#ea580c"/>
+        <rect x="2" y="6" width="12" height="1" fill="#fdba74"/>
+        <rect x="3" y="8" width="2" height="2" fill="#431407"/>
+        <rect x="11" y="8" width="2" height="2" fill="#431407"/>
+        <rect x="6" y="10" width="4" height="5" fill="#291408"/>
+        <rect x="7" y="9" width="2" height="1" fill="#291408"/>
+      </symbol>
+
+      <!-- Golden Crown -->
+      <symbol id="px-crown" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="4" width="2" height="8" fill="#f59e0b"/>
+        <rect x="7" y="3" width="2" height="9" fill="#facc15"/>
+        <rect x="12" y="4" width="2" height="8" fill="#f59e0b"/>
+        <rect x="2" y="8" width="12" height="5" fill="#facc15"/>
+        <rect x="2" y="11" width="12" height="2" fill="#b45309"/>
+        <rect x="7" y="9" width="2" height="2" fill="#ef4444"/>
+        <rect x="4" y="9" width="1" height="1" fill="#22c55e"/>
+        <rect x="11" y="9" width="1" height="1" fill="#38bdf8"/>
+      </symbol>
+
+      <!-- Pixel Log Scroll -->
+      <symbol id="px-scroll" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="3" y="2" width="10" height="12" fill="#fef3c7"/>
+        <rect x="2" y="2" width="12" height="2" fill="#d97706"/>
+        <rect x="2" y="12" width="12" height="2" fill="#b45309"/>
+        <rect x="3" y="4" width="1" height="8" fill="#92400e"/>
+        <rect x="12" y="4" width="1" height="8" fill="#92400e"/>
+        <rect x="5" y="6" width="6" height="1" fill="#78350f"/>
+        <rect x="5" y="8" width="5" height="1" fill="#78350f"/>
+        <rect x="5" y="10" width="4" height="1" fill="#d97706"/>
+      </symbol>
+
+      <!-- Pixel Globe -->
+      <symbol id="px-globe" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="2" width="6" height="12" fill="#2563eb"/>
+        <rect x="3" y="4" width="10" height="8" fill="#3b82f6"/>
+        <rect x="2" y="5" width="12" height="6" fill="#3b82f6"/>
+        <rect x="4" y="4" width="3" height="3" fill="#22c55e"/>
+        <rect x="9" y="5" width="3" height="4" fill="#22c55e"/>
+        <rect x="5" y="9" width="4" height="3" fill="#4ade80"/>
+        <rect x="7" y="2" width="2" height="12" fill="rgba(255,255,255,0.25)"/>
+      </symbol>
+
+      <!-- Pixel 429 Goomba Enemy -->
+      <symbol id="px-goomba" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="2" width="6" height="2" fill="#9a3412"/>
+        <rect x="3" y="4" width="10" height="3" fill="#b45309"/>
+        <rect x="2" y="7" width="12" height="4" fill="#92400e"/>
+        <rect x="4" y="6" width="2" height="3" fill="#fffbeb"/>
+        <rect x="10" y="6" width="2" height="3" fill="#fffbeb"/>
+        <rect x="5" y="7" width="1" height="2" fill="#1e1b18"/>
+        <rect x="10" y="7" width="1" height="2" fill="#1e1b18"/>
+        <rect x="4" y="5" width="3" height="1" fill="#1e1b18"/>
+        <rect x="9" y="5" width="3" height="1" fill="#1e1b18"/>
+        <rect x="5" y="11" width="6" height="2" fill="#fde68a"/>
+        <rect x="3" y="13" width="4" height="2" fill="#451a03"/>
+        <rect x="9" y="13" width="4" height="2" fill="#451a03"/>
+      </symbol>
+
+      <!-- Pixel Font A icon -->
+      <symbol id="px-font-px" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="6" y="2" width="4" height="2" fill="currentColor"/>
+        <rect x="4" y="4" width="2" height="10" fill="currentColor"/>
+        <rect x="10" y="4" width="2" height="10" fill="currentColor"/>
+        <rect x="6" y="8" width="4" height="2" fill="#f59e0b"/>
+      </symbol>
+
+      <!-- Pixel Check / Cross / Clock / Lock / Play -->
+      <symbol id="px-check" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="8" width="2" height="2" fill="#22c55e"/>
+        <rect x="4" y="10" width="2" height="2" fill="#22c55e"/>
+        <rect x="6" y="11" width="2" height="2" fill="#16a34a"/>
+        <rect x="8" y="9" width="2" height="2" fill="#22c55e"/>
+        <rect x="10" y="7" width="2" height="2" fill="#22c55e"/>
+        <rect x="12" y="4" width="2" height="3" fill="#4ade80"/>
+      </symbol>
+
+      <symbol id="px-cross" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="3" y="3" width="2" height="2" fill="#ef4444"/>
+        <rect x="5" y="5" width="2" height="2" fill="#ef4444"/>
+        <rect x="7" y="7" width="2" height="2" fill="#dc2626"/>
+        <rect x="9" y="9" width="2" height="2" fill="#ef4444"/>
+        <rect x="11" y="11" width="2" height="2" fill="#ef4444"/>
+        <rect x="11" y="3" width="2" height="2" fill="#ef4444"/>
+        <rect x="9" y="5" width="2" height="2" fill="#ef4444"/>
+        <rect x="5" y="9" width="2" height="2" fill="#ef4444"/>
+        <rect x="3" y="11" width="2" height="2" fill="#ef4444"/>
+      </symbol>
+
+      <symbol id="px-clock" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="2" width="6" height="12" fill="#64748b"/>
+        <rect x="3" y="4" width="10" height="8" fill="#64748b"/>
+        <rect x="5" y="4" width="6" height="8" fill="#f8fafc"/>
+        <rect x="4" y="5" width="8" height="6" fill="#f8fafc"/>
+        <rect x="7" y="5" width="2" height="4" fill="#1e293b"/>
+        <rect x="9" y="8" width="2" height="2" fill="#f59e0b"/>
+      </symbol>
+
+      <symbol id="px-lock" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="2" width="6" height="1" fill="#64748b"/>
+        <rect x="4" y="3" width="2" height="4" fill="#64748b"/>
+        <rect x="10" y="3" width="2" height="4" fill="#64748b"/>
+        <rect x="3" y="7" width="10" height="7" fill="#94a3b8"/>
+        <rect x="7" y="9" width="2" height="3" fill="#334155"/>
+      </symbol>
+
+      <symbol id="px-play" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="2" width="2" height="12" fill="currentColor"/>
+        <rect x="6" y="3" width="2" height="10" fill="currentColor"/>
+        <rect x="8" y="4" width="2" height="8" fill="currentColor"/>
+        <rect x="10" y="6" width="2" height="4" fill="currentColor"/>
+        <rect x="12" y="7" width="1" height="2" fill="currentColor"/>
+      </symbol>
+
+      <!-- Pixel Clone / Import / Export -->
+      <symbol id="px-clone" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="2" width="8" height="9" fill="#94a3b8"/>
+        <rect x="3" y="3" width="6" height="7" fill="#f8fafc"/>
+        <rect x="6" y="5" width="8" height="9" fill="#d97706"/>
+        <rect x="7" y="6" width="6" height="7" fill="#fef08a"/>
+        <rect x="8" y="8" width="4" height="1" fill="#b45309"/>
+        <rect x="8" y="10" width="3" height="1" fill="#b45309"/>
+      </symbol>
+
+      <symbol id="px-import" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="2" width="2" height="6" fill="#16a34a"/>
+        <rect x="5" y="6" width="6" height="2" fill="#22c55e"/>
+        <rect x="6" y="8" width="4" height="1" fill="#16a34a"/>
+        <rect x="7" y="9" width="2" height="1" fill="#15803d"/>
+        <rect x="2" y="10" width="2" height="4" fill="#d97706"/>
+        <rect x="12" y="10" width="2" height="4" fill="#d97706"/>
+        <rect x="2" y="12" width="12" height="2" fill="#f59e0b"/>
+      </symbol>
+
+      <symbol id="px-export" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="2" width="2" height="1" fill="#2563eb"/>
+        <rect x="6" y="3" width="4" height="1" fill="#3b82f6"/>
+        <rect x="5" y="4" width="6" height="2" fill="#3b82f6"/>
+        <rect x="7" y="6" width="2" height="4" fill="#1d4ed8"/>
+        <rect x="2" y="10" width="2" height="4" fill="#d97706"/>
+        <rect x="12" y="10" width="2" height="4" fill="#d97706"/>
+        <rect x="2" y="12" width="12" height="2" fill="#f59e0b"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Lightweight Particle Canvas for Coin Showers & Stage Clear Bursts -->
+  <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Daylight Mario Kingdom / Underground Castle Ambient Backdrop -->
+  <div class="mario-backdrop" aria-hidden="true">
+    <div class="sky-gradient"></div>
+    <!-- Drifting Pixel-Style Clouds (Daylight) -->
+    <div class="mario-clouds">
+      <svg class="mario-cloud cloud-1" viewBox="0 0 120 48" fill="none">
+        <path d="M24 40h76a14 14 0 0 0 2-27.8A20 20 0 0 0 64 6a18 18 0 0 0-32 8.5A13 13 0 0 0 24 40Z" fill="currentColor"/>
+        <path d="M28 36h70" stroke="rgba(186,230,253,0.7)" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <svg class="mario-cloud cloud-2" viewBox="0 0 120 48" fill="none">
+        <path d="M20 40h82a13 13 0 0 0 1-25.8A19 19 0 0 0 68 8a17 17 0 0 0-31 7.5A12 12 0 0 0 20 40Z" fill="currentColor"/>
+      </svg>
+      <svg class="mario-cloud cloud-3" viewBox="0 0 100 42" fill="none">
+        <path d="M18 35h64a11 11 0 0 0 1-21.8A16 16 0 0 0 54 7a14 14 0 0 0-25 6.5A10 10 0 0 0 18 35Z" fill="currentColor"/>
+      </svg>
+    </div>
+    <!-- Distant Mario Rolling Hills (Daylight) -->
+    <div class="mario-hills">
+      <svg viewBox="0 0 1440 120" preserveAspectRatio="none" class="hills-svg">
+        <path d="M0 120V82C90 22 195 22 285 82C375 34 495 34 590 88C710 18 855 18 975 86C1080 32 1210 32 1320 82C1365 60 1410 58 1440 72V120Z" fill="var(--hill-far)"/>
+        <path d="M0 120V96C140 52 260 52 380 98C520 56 660 56 800 102C950 50 1120 50 1270 98C1340 78 1395 76 1440 88V120Z" fill="var(--hill-near)"/>
+      </svg>
+    </div>
+    <!-- Underground Castle Twinkling Stars & Brick Frieze (Dark Mode) -->
+    <div class="castle-stars">
+      <span class="px-star s1"></span>
+      <span class="px-star s2"></span>
+      <span class="px-star s3"></span>
+      <span class="px-star s4"></span>
+      <span class="px-star s5"></span>
+      <span class="px-star s6"></span>
+    </div>
+    <div class="castle-brick-frieze"></div>
+  </div>
+
+  <!-- Top animated golden route-progress bar -->
+  <div id="routeProgress" class="route-progress" aria-hidden="true"></div>
+
+  <!-- Startup & Radar Refresh Arcade Coin Splash Overlay -->
+  <div id="coinSplash" class="coin-splash" role="status" aria-live="polite">
+    <div class="coin-splash-card">
+      <div class="splash-orbit-blocks" aria-hidden="true">
+        <span class="mini-q-badge mq-1">?</span>
+        <span class="mini-coin-dot mc-1"><svg class="px-ico" width="18" height="18"><use href="#px-coin"/></svg></span>
+        <span class="mini-q-badge mq-2"><svg class="px-ico" width="16" height="16"><use href="#px-star"/></svg></span>
+        <span class="mini-coin-dot mc-2"><svg class="px-ico" width="18" height="18"><use href="#px-coin"/></svg></span>
+      </div>
+      <div class="coin-ring">
+        <div class="coin-ring-spin"></div>
+        <div class="px-splash-stage" aria-hidden="true">
+          <span class="px-splash-sparkle sp-1"></span>
+          <span class="px-splash-sparkle sp-2"></span>
+          <span class="px-splash-sparkle sp-3"></span>
+          <span class="px-splash-sparkle sp-4"></span>
+          <div class="px-splash-coin-arc">
+            <svg class="px-ico px-coin-3d" width="42" height="42"><use href="#px-coin"/></svg>
+          </div>
+          <div class="px-splash-qblock">
+            <svg class="px-ico" width="42" height="42"><use href="#px-qblock"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="splash-brand sweep-shine">LLM HUB · ARCADE</div>
+      <div id="splashCopy" class="splash-copy">正在热身省钱管道… 汇聚全球免费额度</div>
+      <div class="splash-bar-wrap">
+        <div class="splash-bar-track">
+          <div id="splashBarFill" class="splash-bar-fill"></div>
+        </div>
+        <span id="splashPct" class="splash-pct tabular-nums">24%</span>
+      </div>
+      <div id="splashSub" class="splash-sub">WORLD 0-¥ · 多端 AI 统一免费额度网关</div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="app-shell" id="appShell">
+    <!-- MARIO ARCADE TOP HUD BAR -->
+    <div class="arcade-hud" role="region" aria-label="Arcade HUD">
+      <div class="hud-left">
+        <!-- Coins Saved Counter -->
+        <div class="hud-stat-pill hud-coins" title="今日实时省钱金库">
+          <span class="hud-coin-spin" aria-hidden="true">
+            <svg class="px-ico" width="22" height="22"><use href="#px-coin"/></svg>
+          </span>
+          <div class="hud-stat-body">
+            <span class="hud-label">COINS SAVED</span>
+            <div class="hud-value tabular-nums">
+              <span id="hudCoinsSaved">¥0.00</span>
+              <span class="hud-sub-usd" id="hudCoinsUSD">$0.000</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Combo Streak Badge -->
+        <div class="hud-stat-pill hud-combo" id="hudComboPill" title="连续成功白嫖 / 体检 / 顶砖连击">
+          <span class="px-star-badge hud-star-badge" aria-hidden="true">
+            <svg class="px-ico star-day" width="22" height="22"><use href="#px-star"/></svg>
+            <svg class="px-ico star-night" width="22" height="22"><use href="#px-star-neon"/></svg>
+          </span>
+          <div class="hud-stat-body">
+            <span class="hud-label">COMBO</span>
+            <div class="hud-value tabular-nums" id="hudComboCount">x1</div>
+          </div>
+        </div>
+
+        <!-- Interactive Mario Golden ? Question Block -->
+        <div class="qblock-wrap">
+          <div id="qBlockPopHost" class="pop-host" aria-hidden="true"></div>
+          <button id="btnQuestionBlock" class="mario-qblock" type="button" title="顶一下问号砖块！连顶 5 次触发金币雨并解锁成就">
+            <span class="qb-rivet r-tl"></span>
+            <span class="qb-rivet r-tr"></span>
+            <span class="qb-rivet r-bl"></span>
+            <span class="qb-rivet r-br"></span>
+            <span class="qb-glyph">?</span>
+          </button>
+          <div class="qblock-meta">
+            <span class="hud-label">顶砖彩蛋</span>
+            <div id="qBlockPips" class="qblock-pips" aria-label="连击进度">
+              <span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <!-- Clickable WORLD Mode Indicator Pill -->
+        <button id="btnWorldMode" class="world-pill" type="button" title="点击一键切换严格零成本模式 / 降级续跑模式">
+          <span class="world-dot"></span>
+          <span id="worldModeText">WORLD ∞ · 降级续跑</span>
+        </button>
+
+        <!-- Coin Rush Mini-Stage Trigger (FC Gamepad) -->
+        <button id="btnCoinRush" class="hud-btn hud-game-btn sweep-shine" type="button" title="等待任务时来一局！踩扁 429 板栗仔与顶问号砖块（关闭后 0% CPU）">
+          <svg class="px-ico" width="16" height="16"><use href="#px-gamepad"/></svg>
+          <span>摸鱼冲刺</span>
+        </button>
+
+        <!-- Achievement Wall Trigger -->
+        <button id="btnAchievements" class="hud-btn hud-trophy-btn sweep-shine" type="button" title="查看成就徽章墙">
+          <svg class="px-ico" width="15" height="15"><use href="#px-trophy"/></svg>
+          <span>成就墙</span>
+          <span class="ach-pill-count tabular-nums" id="achCountBadge">0/10</span>
+        </button>
+
+        <!-- Pixel / Clean Font Toggle -->
+        <button id="btnFontToggle" class="hud-icon-btn hud-font-btn" type="button" title="切换像素标题字 / 清晰体">
+          <svg class="px-ico" width="14" height="14"><use href="#px-font-px"/></svg>
+          <span id="fontToggleLabel">像素字</span>
+        </button>
+
+        <!-- 8-bit Sound Toggle -->
+        <button id="btnSound" class="hud-icon-btn" type="button" title="8-bit 音效开关">
+          <span id="soundIcon"><svg class="px-ico" width="16" height="16"><use href="#px-sound-on"/></svg></span>
+        </button>
+
+        <!-- Motion Intensity Toggle -->
+        <button id="btnMotion" class="hud-icon-btn" type="button" title="动效强度开关（满血 / 轻量）">
+          <span id="motionIcon"><svg class="px-ico" width="16" height="16"><use href="#px-sparkle"/></svg></span>
+        </button>
+
+        <!-- Theme Toggle (Daylight Mario Kingdom / Underground Castle) -->
+        <button id="btnTheme" class="hud-icon-btn" type="button" title="切换晴空王国 / 地下城堡模式">
+          <span id="themeIcon"><svg class="px-ico" width="16" height="16"><use href="#px-sun"/></svg></span>
+        </button>
+
+        <!-- Settings -->
+        <button id="btnSettings" class="hud-icon-btn hud-settings-btn" type="button" title="全局代理与设置">
+          <svg class="px-ico" width="15" height="15"><use href="#px-gear"/></svg>
+          <span>设置</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark">
+          <svg class="px-ico brand-coin-svg" width="28" height="28"><use href="#px-coin"/></svg>
+        </div>
+        <div class="brand-meta">
+          <div class="brand-title">
+            <span class="brand-name-text">LLM Hub</span>
+            <span class="version-pill" id="gatewayAddrBadge">127.0.0.1:8790</span>
+          </div>
+          <div class="brand-subtitle">本地轻量多端大模型网关 · 全球免费额度街机调度台</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="overview">
+          <svg class="px-ico" width="15" height="15"><use href="#px-castle"/></svg>
+          <span>总览大盘</span>
+        </button>
+        <button class="nav-tab" data-tab="radar">
+          <svg class="px-ico" width="15" height="15"><use href="#px-radar"/></svg>
+          <span>免费额度雷达</span>
+          <span class="tab-count" id="radarTabCount">0</span>
+        </button>
+        <button class="nav-tab" data-tab="pool">
+          <svg class="px-ico" width="15" height="15"><use href="#px-mushroom"/></svg>
+          <span>模型池管理</span>
+          <span class="tab-count" id="poolTabCount">0</span>
+        </button>
+        <button class="nav-tab" data-tab="connect">
+          <svg class="px-ico" width="15" height="15"><use href="#px-plug"/></svg>
+          <span>快速接入 &amp; 试跑</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="main-content">
+
+      <!-- TAB 1: OVERVIEW -->
+      <!-- OPT-IN CLIPBOARD KEY CATCHER BANNER -->
+      <div id="clipboardCatchBanner" class="card clipboard-catch-banner hidden" role="status">
+        <div class="clipboard-catch-left">
+          <svg class="px-ico" width="18" height="18"><use href="#px-sparkle"/></svg>
+          <div>
+            <div class="clipboard-catch-title" id="clipboardCatchTitle">检测到剪贴板中的 API Key</div>
+            <div class="muted small" id="clipboardCatchDesc">点一下即可按最优档位批量入池并自动体检</div>
+          </div>
+        </div>
+        <div class="clipboard-catch-actions">
+          <button class="btn btn-gold btn-sm sweep-shine" id="btnClipboardCatchImport" type="button">
+            <svg class="px-ico" width="14" height="14"><use href="#px-bolt"/></svg>
+            <span>一键批量入池 + 体检</span>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btnClipboardCatchEdit" type="button">预览详情</button>
+          <button class="icon-btn" id="btnClipboardCatchClose" type="button" title="忽略">
+            <svg class="px-ico" width="13" height="13"><use href="#px-cross"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <section id="tab-overview" class="tab-panel active">
+        <!-- Hero Vault Card -->
+        <div class="vault-hero sweep-shine">
+          <div class="vault-left">
+            <div class="vault-eyebrow">
+              <span class="pulse-dot"></span>
+              <svg class="px-ico" width="15" height="15"><use href="#px-coin"/></svg>
+              <span>今日省钱金库 · 实时白嫖统计</span>
+            </div>
+            <div class="vault-figures">
+              <div class="vault-primary tabular-nums">
+                <span class="currency">¥</span><span id="todaySavedCNY">0.00</span>
+              </div>
+              <div class="vault-secondary tabular-nums">
+                ≈ $<span id="todaySavedUSD">0.000</span>
+                <span class="divider">·</span>
+                累计已省 ¥<span id="totalSavedCNY">0.00</span>
+              </div>
+            </div>
+            <div class="vault-metrics-row">
+              <div class="mini-stat">
+                <span class="mini-label">今日总请求</span>
+                <span class="mini-val tabular-nums" id="todayReqs">0</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">今日白嫖 Token</span>
+                <span class="mini-val tabular-nums" id="todayTokens">0</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">主机运行时间</span>
+                <span class="mini-val tabular-nums" id="uptimeVal">0s</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="vault-right">
+            <div class="zero-cost-box" id="zeroCostBox">
+              <div class="zero-cost-head">
+                <div>
+                  <div class="zero-cost-title">
+                    <svg class="px-ico" width="16" height="16"><use href="#px-gate"/></svg>
+                    <span>严格零成本模式</span>
+                  </div>
+                  <div class="zero-cost-desc" id="zeroCostDesc">当前：降级续跑（优先白嫖，耗尽时跨档兜底）</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="strictZeroCostToggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="vault-quick-actions">
+              <button class="btn btn-gold sweep-shine" id="btnHeroRefreshRadar">
+                <svg class="px-ico" width="15" height="15"><use href="#px-sparkle"/></svg>
+                <span>刷新免费雷达</span>
+              </button>
+              <button class="btn btn-pipe" id="btnHeroAddProvider">
+                <svg class="px-ico" width="15" height="15"><use href="#px-pipe"/></svg>
+                <span>+ 添加模型节点</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLD-START 1-CLICK LAZY ONBOARDING BANNER (shown when pool is empty) -->
+        <div class="card onboard-banner hidden" id="emptyPoolOnboardCard">
+          <div class="onboard-left">
+            <div class="onboard-title">
+              <svg class="px-ico" width="18" height="18"><use href="#px-bolt"/></svg>
+              <span>拒绝一个个填表 · 懒人零配置开张</span>
+              <span class="badge badge-gold">0 注册快启</span>
+            </div>
+            <div class="muted small">当前模型池为空。可一键扫描本机 Ollama / LM Studio / llama.cpp / 环境变量 Key / GitHub CLI，或直接粘贴任意 API Key 跨档入池！</div>
+          </div>
+          <div class="onboard-actions">
+            <button class="btn btn-gold sweep-shine" id="btnHeroScanLocal" type="button">
+              <svg class="px-ico" width="15" height="15"><use href="#px-radar"/></svg>
+              <span>全机一键扫描收编 (0 注册)</span>
+            </button>
+            <button class="btn btn-pipe" id="btnHeroMagicPaste" type="button">
+              <svg class="px-ico" width="15" height="15"><use href="#px-clone"/></svg>
+              <span>万能粘贴入池</span>
+            </button>
+            <button class="btn btn-ghost btn-sm" id="btnHeroGoRadar" type="button">
+              <svg class="px-ico" width="14" height="14"><use href="#px-globe"/></svg>
+              <span>去免费雷达挑模板</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TOY A: INTERACTIVE 3-BRICK MARIO SMASH BAR -->
+        <div class="brick-smash-bar" id="brickSmashBar" role="region" aria-label="马里奥顶砖解压条">
+          <div class="brick-smash-left">
+            <div class="brick-strip-title">
+              <svg class="px-ico" width="16" height="16"><use href="#px-brick"/></svg>
+              <span>等任务摸鱼顶砖台</span>
+              <span class="brick-combo-pill tabular-nums" id="brickComboBadge">SMASH x0</span>
+              <span class="brick-buff-pill hidden" id="brickBuffBadge">STAR POWER!</span>
+            </div>
+            <div class="brick-strip-sub" id="brickStripHint">随手猛戳 3 连砖块，随机爆金币、超级蘑菇、1-UP 或 3 秒无敌星彩虹边框！</div>
+          </div>
+
+          <div class="brick-row" id="marioBrickRow">
+            <div class="brick-slot">
+              <div id="brickPop0" class="pop-host" aria-hidden="true"></div>
+              <button class="smash-brick-btn is-brick" data-brick-idx="0" type="button" title="猛顶砖块 #1">
+                <svg class="px-ico" width="32" height="32"><use href="#px-brick"/></svg>
+              </button>
+            </div>
+            <div class="brick-slot">
+              <div id="brickPop1" class="pop-host" aria-hidden="true"></div>
+              <button class="smash-brick-btn is-qblock" data-brick-idx="1" type="button" title="猛顶 ? 幸运砖块（高概率爆道具！）">
+                <svg class="px-ico" width="32" height="32"><use href="#px-qblock"/></svg>
+              </button>
+            </div>
+            <div class="brick-slot">
+              <div id="brickPop2" class="pop-host" aria-hidden="true"></div>
+              <button class="smash-brick-btn is-brick" data-brick-idx="2" type="button" title="猛顶砖块 #3">
+                <svg class="px-ico" width="32" height="32"><use href="#px-brick"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="brick-smash-right">
+            <button class="btn btn-arcade-play sweep-shine" id="btnQuickCoinRush" type="button">
+              <svg class="px-ico" width="16" height="16"><use href="#px-gamepad"/></svg>
+              <span>摸鱼冲刺 · 踩扁429</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MARIO WARP-PIPE LIVE FLOW VISUALIZER -->
+        <div class="section-header">
+          <h2>
+            <svg class="px-ico" width="18" height="18"><use href="#px-pipe"/></svg>
+            <span>实时省钱管道路由图 · Warp-Pipe Live Flow</span>
+            <span class="badge badge-neutral" id="sseStatusBadge">SSE 连接中…</span>
+          </h2>
+          <span class="section-hint">左侧多端接入 → 金币主机智能调度 → 右侧三档能量池（点击节点快速跳转）</span>
+        </div>
+        <div class="card warp-pipe-stage" id="warpPipeStage">
+          <div class="pipe-grid">
+            <!-- Left: Universal Client Input Pipes -->
+            <div class="pipe-col pipe-col-left">
+              <button class="pipe-entry-card pipe-entry-agents" id="pipeAgentsCard" type="button" title="点击查看 AI Agents &amp; CLI 接入配置">
+                <div class="pipe-lip pipe-lip-green"></div>
+                <div class="pipe-entry-body">
+                  <div class="pipe-entry-head">
+                    <span class="pipe-entry-name">AI Agents &amp; CLI</span>
+                    <span class="badge badge-gold">Claude / Aider</span>
+                  </div>
+                  <div class="pipe-entry-sub muted small" id="pipeAgentsClients">Claude Code · Aider · Agents</div>
+                  <div class="pipe-entry-stats tabular-nums">
+                    <span>请求 <strong id="pipeAgentsCount">0</strong></span>
+                    <span>省 <strong id="pipeAgentsSaved">¥0.00</strong></span>
+                  </div>
+                </div>
+              </button>
+
+              <button class="pipe-entry-card pipe-entry-apps" id="pipeAppsCard" type="button" title="点击查看 IDE &amp; Chat Apps 接入配置">
+                <div class="pipe-lip pipe-lip-teal"></div>
+                <div class="pipe-entry-body">
+                  <div class="pipe-entry-head">
+                    <span class="pipe-entry-name">IDE &amp; Chat Apps</span>
+                    <span class="badge badge-blue">OpenAI 兼容</span>
+                  </div>
+                  <div class="pipe-entry-sub muted small" id="pipeAppsClients">Cursor · Cline · Chat Apps</div>
+                  <div class="pipe-entry-stats tabular-nums">
+                    <span>请求 <strong id="pipeAppsCount">0</strong></span>
+                    <span>省 <strong id="pipeAppsSaved">¥0.00</strong></span>
+                  </div>
+                </div>
+              </button>
+
+              <button class="pipe-entry-mini" id="pipeLocalCard" type="button" title="前往在线试跑 Playground">
+                <span class="inline-ico-text">
+                  <svg class="px-ico" width="15" height="15"><use href="#px-gamepad"/></svg>
+                  <span>本地试跑 / Playground 支管</span>
+                </span>
+                <strong class="tabular-nums" id="pipeLocalCount">0 次</strong>
+              </button>
+            </div>
+
+            <!-- Center: SVG Warp Pipes + LLM Hub Core Console -->
+            <div class="pipe-col pipe-col-center">
+              <svg class="warp-svg" viewBox="0 0 360 240" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="pipeGreenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#4ADE80"/>
+                    <stop offset="50%" stop-color="#22C55E"/>
+                    <stop offset="100%" stop-color="#15803D"/>
+                  </linearGradient>
+                  <linearGradient id="pipeBlueGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#60A5FA"/>
+                    <stop offset="50%" stop-color="#3B82F6"/>
+                    <stop offset="100%" stop-color="#1D4ED8"/>
+                  </linearGradient>
+                  <linearGradient id="pipeGoldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#FDE047"/>
+                    <stop offset="55%" stop-color="#F59E0B"/>
+                    <stop offset="100%" stop-color="#22C55E"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Left client pipes into Center Hub -->
+                <path id="pathInAgents" class="svg-pipe-shell" d="M 0 46 C 68 46, 86 112, 148 112" />
+                <path class="svg-pipe-inner green" d="M 0 46 C 68 46, 86 112, 148 112" />
+
+                <path id="pathInApps" class="svg-pipe-shell" d="M 0 132 C 66 132, 88 124, 148 124" />
+                <path class="svg-pipe-inner blue" d="M 0 132 C 66 132, 88 124, 148 124" />
+
+                <path id="pathInLocal" class="svg-pipe-shell subtle" d="M 0 206 C 72 206, 94 138, 148 136" />
+                <path class="svg-pipe-inner subtle" d="M 0 206 C 72 206, 94 138, 148 136" />
+
+                <!-- Right Center Hub out to T1 / T2 / T3 -->
+                <path id="pathOutT1" class="svg-pipe-shell" d="M 212 108 C 276 108, 286 42, 360 42" />
+                <path id="pipeStrokeT1" class="svg-pipe-inner gold" d="M 212 108 C 276 108, 286 42, 360 42" />
+
+                <path id="pathOutT2" class="svg-pipe-shell" d="M 212 120 C 272 120, 288 120, 360 120" />
+                <path id="pipeStrokeT2" class="svg-pipe-inner red" d="M 212 120 C 272 120, 288 120, 360 120" />
+
+                <path id="pathOutT3" class="svg-pipe-shell" d="M 212 132 C 276 132, 286 198, 360 198" />
+                <path id="pipeStrokeT3" class="svg-pipe-inner green" d="M 212 132 C 276 132, 286 198, 360 198" />
+
+                <!-- Animated Energy Orbs Flowing Along Pipes -->
+                <g class="pipe-orbs">
+                  <circle class="pipe-orb orb-gold" r="5">
+                    <animateMotion dur="2.6s" repeatCount="indefinite" path="M 0 46 C 68 46, 86 112, 148 112" />
+                  </circle>
+                  <circle class="pipe-orb orb-blue" r="4.5">
+                    <animateMotion dur="2.9s" begin="0.7s" repeatCount="indefinite" path="M 0 132 C 66 132, 88 124, 148 124" />
+                  </circle>
+                  <circle id="orbT1" class="pipe-orb orb-star" r="5">
+                    <animateMotion dur="2.4s" begin="0.2s" repeatCount="indefinite" path="M 212 108 C 276 108, 286 42, 360 42" />
+                  </circle>
+                  <circle id="orbT2" class="pipe-orb orb-mushroom" r="5">
+                    <animateMotion dur="2.1s" begin="0.6s" repeatCount="indefinite" path="M 212 120 C 272 120, 288 120, 360 120" />
+                  </circle>
+                  <circle id="orbT3" class="pipe-orb orb-coin" r="5">
+                    <animateMotion dur="1.9s" begin="0.4s" repeatCount="indefinite" path="M 212 132 C 276 132, 286 198, 360 198" />
+                  </circle>
+                </g>
+                <g id="pipeBurstOrbs" class="pipe-orbs"></g>
+              </svg>
+
+              <!-- Center Hub Console Block -->
+              <div class="hub-core-node" id="hubCoreNode">
+                <div class="hub-core-ring">
+                  <svg class="px-ico hub-core-coin-svg" width="32" height="32"><use href="#px-coin"/></svg>
+                </div>
+                <div class="hub-core-title">LLM Hub 金币主机</div>
+                <div class="hub-core-port tabular-nums" id="pipeHubPort">:8790</div>
+                <div class="hub-core-metrics tabular-nums">
+                  <span id="pipeHubReqs">0 req</span>
+                  <span>·</span>
+                  <span id="pipeHubTokens">0 tok</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: 3 Power-Up Destination Tier Blocks -->
+            <div class="pipe-col pipe-col-right">
+              <!-- T1 Star Pool -->
+              <button class="powerup-block tier-t1-block" id="pipeTierT1" data-jump-tier="t1" type="button">
+                <div class="powerup-icon-box star-aura">
+                  <span class="px-star-badge powerup-star-badge" aria-hidden="true">
+                    <svg class="px-ico star-day" width="30" height="30"><use href="#px-star"/></svg>
+                    <svg class="px-ico star-night" width="30" height="30"><use href="#px-star-neon"/></svg>
+                  </span>
+                </div>
+                <div class="powerup-info">
+                  <div class="powerup-top">
+                    <span class="powerup-name">
+                      <svg class="px-ico" width="15" height="15"><use href="#px-star"/></svg>
+                      <span>T1 无敌星池</span>
+                    </span>
+                    <span class="badge badge-gold tabular-nums" id="pipeT1Health">0/0</span>
+                  </div>
+                  <div class="powerup-sub">大脑 / 深度推理</div>
+                  <div class="hp-bar-track"><div class="hp-bar-fill hp-gold" id="pipeT1Bar" style="width:0%"></div></div>
+                </div>
+              </button>
+
+              <!-- T2 Super Mushroom Pool -->
+              <button class="powerup-block tier-t2-block" id="pipeTierT2" data-jump-tier="t2" type="button">
+                <div class="powerup-icon-box mushroom-aura">
+                  <svg class="px-ico" width="32" height="32"><use href="#px-mushroom"/></svg>
+                </div>
+                <div class="powerup-info">
+                  <div class="powerup-top">
+                    <span class="powerup-name">
+                      <svg class="px-ico" width="15" height="15"><use href="#px-mushroom"/></svg>
+                      <span>T2 超级蘑菇池</span>
+                    </span>
+                    <span class="badge badge-green tabular-nums" id="pipeT2Health">0/0</span>
+                  </div>
+                  <div class="powerup-sub">主力工具调用</div>
+                  <div class="hp-bar-track"><div class="hp-bar-fill hp-red" id="pipeT2Bar" style="width:0%"></div></div>
+                </div>
+              </button>
+
+              <!-- T3 Coin Stamina Pool -->
+              <button class="powerup-block tier-t3-block" id="pipeTierT3" data-jump-tier="t3" type="button">
+                <div class="powerup-icon-box coin-aura">
+                  <svg class="px-ico" width="30" height="30"><use href="#px-coin"/></svg>
+                </div>
+                <div class="powerup-info">
+                  <div class="powerup-top">
+                    <span class="powerup-name">
+                      <svg class="px-ico" width="15" height="15"><use href="#px-coin"/></svg>
+                      <span>T3 金币体力池</span>
+                    </span>
+                    <span class="badge badge-green tabular-nums" id="pipeT3Health">0/0</span>
+                  </div>
+                  <div class="powerup-sub-row">
+                    <span class="powerup-sub">免费高频 / 本地</span>
+                    <span class="qwen-1p-pill" id="localLlmStatusPill">本地待命</span>
+                  </div>
+                  <div class="hp-bar-track"><div class="hp-bar-fill hp-green" id="pipeT3Bar" style="width:0%"></div></div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Client Attribution Cards -->
+        <div class="section-header">
+          <h2>多端调用分布（今日）</h2>
+          <span class="section-hint">通过 API Key（sk-claude / sk-cursor / sk-aider / sk-&lt;应用名&gt;）或 X-Client-App 自动归因</span>
+        </div>
+        <div class="client-grid" id="clientGrid"></div>
+
+        <!-- Tier Health Cards -->
+        <div class="section-header">
+          <h2>T1 / T2 / T3 三档健康与额度 HP 水位</h2>
+          <span class="section-hint">按优先级与最低压力自动均衡调度，零点按各厂商时区自动回血</span>
+        </div>
+        <div class="tier-grid" id="tierGrid"></div>
+
+        <!-- Recent Call Feed -->
+        <div class="section-header">
+          <h2>
+            <svg class="px-ico" width="18" height="18"><use href="#px-scroll"/></svg>
+            <span>实时调用流水</span>
+          </h2>
+          <button class="btn btn-ghost btn-sm" id="btnRefreshLogs">↻ 刷新流水</button>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>来源端</th>
+                  <th>请求模型 → 命中节点</th>
+                  <th>延迟</th>
+                  <th>Token</th>
+                  <th>本次省钱</th>
+                  <th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="recentLogsBody">
+                <tr><td colspan="7" class="empty-cell">暂无调用记录，可前往「快速接入 &amp; 试跑」发送第一条请求。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: FREE QUOTA RADAR -->
+      <section id="tab-radar" class="tab-panel">
+        <!-- 3-MINUTE LAZY QUICKSTART BAR -->
+        <div class="card lazy-quickstart-card" id="lazyQuickstartCard">
+          <div class="lazy-qs-head">
+            <div>
+              <div class="lazy-qs-title">
+                <svg class="px-ico" width="18" height="18"><use href="#px-bolt"/></svg>
+                <span>懒人 3 步开张（拒绝一个个填注册表 · 1 个 Key 顶 10 个）</span>
+              </div>
+              <div class="muted small">先收编本机现成 Key，再用已有 Google / GitHub 账号免填表直拿 3 个超级金矿，复制后自动识别入池。</div>
+            </div>
+            <div class="lazy-qs-head-btns">
+              <button class="btn btn-gold btn-sm sweep-shine" id="btnRadarOpenMagicPaste" type="button">
+                <svg class="px-ico" width="14" height="14"><use href="#px-clone"/></svg>
+                <span>万能粘贴入池</span>
+              </button>
+              <button class="btn btn-ghost btn-sm" id="btnRadarReadClipboard" type="button">
+                <svg class="px-ico" width="14" height="14"><use href="#px-sparkle"/></svg>
+                <span>读取剪贴板 Key</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="lazy-steps-grid">
+            <div class="lazy-step-box">
+              <div class="lazy-step-badge">STEP 1 · 0 注册</div>
+              <div class="lazy-step-title">全机一键扫描收编</div>
+              <p class="muted small">自动发现本机 Ollama、LM Studio、llama.cpp / vLLM、Shell 环境变量 API Key 与已登录的 GitHub CLI。</p>
+              <button class="btn btn-pipe btn-sm" id="btnRadarScanLocal" type="button">
+                <svg class="px-ico" width="14" height="14"><use href="#px-radar"/></svg>
+                <span>全机一键扫描收编</span>
+              </button>
+            </div>
+
+            <div class="lazy-step-box lazy-step-oauth">
+              <div class="lazy-step-badge">STEP 2 · 已有 Google / GitHub 免填表</div>
+              <div class="lazy-oauth-list">
+                <div class="lazy-oauth-item">
+                  <div>
+                    <strong>OpenRouter</strong>
+                    <span class="muted small">Google/GitHub 一键登录 · 1 Key 自动换 30+ 免费模型</span>
+                  </div>
+                  <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener" class="btn btn-gold btn-sm" data-watch-clipboard="openrouter">去拿 Key ↗</a>
+                </div>
+                <div class="lazy-oauth-item">
+                  <div>
+                    <strong>Google AI Studio</strong>
+                    <span class="muted small">已有 Google 直接领 · 1 Key 自动配 T1 Pro + T2 Flash + T3 Lite</span>
+                  </div>
+                  <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="btn btn-gold btn-sm" data-watch-clipboard="gemini">去拿 Key ↗</a>
+                </div>
+                <div class="lazy-oauth-item">
+                  <div>
+                    <strong>GitHub Models</strong>
+                    <span class="muted small">已有 GitHub 直接领 Token · 免费用 GPT-4o / DeepSeek-R1</span>
+                  </div>
+                  <a href="https://github.com/settings/tokens" target="_blank" rel="noopener" class="btn btn-gold btn-sm" data-watch-clipboard="github">去拿 Key ↗</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card radar-toolbar">
+          <div class="radar-toolbar-left">
+            <h2>
+              <svg class="px-ico" width="18" height="18"><use href="#px-radar"/></svg>
+              <span>全球免费额度雷达</span>
+            </h2>
+            <p class="muted">实时抓取 OpenRouter 零成本 `:free` 模型，并内置全球 / 国内直连 / 局域网免费厂商模板。</p>
+          </div>
+          <div class="radar-toolbar-actions">
+            <button class="btn btn-ghost" id="btnRadarDetectProxy" type="button">
+              <svg class="px-ico" width="15" height="15"><use href="#px-globe"/></svg>
+              <span>自动识别系统代理</span>
+            </button>
+            <button class="btn btn-ghost" id="btnPingTemplates" type="button">
+              <svg class="px-ico" width="15" height="15"><use href="#px-radar"/></svg>
+              <span>测速厂商延迟</span>
+            </button>
+            <button class="btn btn-gold sweep-shine" id="btnRefreshRadar">
+              <svg class="px-ico" width="15" height="15"><use href="#px-sparkle"/></svg>
+              <span>刷新免费雷达</span>
+            </button>
+            <button class="btn btn-pipe" id="btnSyncOpenRouter">
+              <svg class="px-ico" width="15" height="15"><use href="#px-bolt"/></svg>
+              <span>一键同步 OpenRouter 免费模型入池</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- OpenRouter Live Free Models -->
+        <div class="card">
+          <div class="card-head-row">
+            <div>
+              <h3>OpenRouter 实时 `:free` 模型池 <span class="badge badge-gold" id="orCountBadge">0 个</span></h3>
+              <div class="muted small" id="orMetaText">点击「刷新免费雷达」实时探测价格为 0 的最新免费模型</div>
+            </div>
+            <div class="filter-group">
+              <input type="text" id="orSearchInput" class="input input-sm" placeholder="搜索模型名 / ID…" />
+              <label class="checkbox-pill">
+                <input type="checkbox" id="orToolOnlyCheck" />
+                <span>仅看支持 Tools</span>
+              </label>
+            </div>
+          </div>
+          <div id="orModelsList" class="or-models-grid">
+            <div class="empty-state">尚未刷新 OpenRouter 免费列表，点击上方「刷新免费雷达」即可扫描。</div>
+          </div>
+        </div>
+
+        <!-- Curated Provider Templates -->
+        <div class="section-header">
+          <h2>
+            <svg class="px-ico" width="18" height="18"><use href="#px-globe"/></svg>
+            <span>精选全球 &amp; 国内免费厂商模板</span>
+          </h2>
+          <div class="pill-filters" id="templateRegionFilters">
+            <button class="pill active" data-region="all">全部 (10)</button>
+            <button class="pill" data-region="global">海外高额免费</button>
+            <button class="pill" data-region="cn">国内免代理直连</button>
+            <button class="pill" data-region="local">本地 / 局域网算力</button>
+          </div>
+        </div>
+        <div id="templatesGrid" class="templates-grid"></div>
+      </section>
+
+      <!-- TAB 3: MODEL POOL MANAGEMENT -->
+      <section id="tab-pool" class="tab-panel">
+        <div class="card pool-toolbar">
+          <div>
+            <h2>
+              <svg class="px-ico" width="18" height="18"><use href="#px-mushroom"/></svg>
+              <span>模型池管理（按 T1 / T2 / T3 分组）</span>
+            </h2>
+            <p class="muted">支持 3 步闯关体检（1 连通破关 → 2 工具召唤 → 3 风控免疫）、并发保护、熔断重置与单节点编辑。</p>
+          </div>
+          <div class="pool-toolbar-actions">
+            <button class="btn btn-ghost" id="btnPoolMagicPaste" type="button">
+              <svg class="px-ico" width="15" height="15"><use href="#px-clone"/></svg>
+              <span>万能粘贴入池</span>
+            </button>
+            <button class="btn btn-pipe" id="btnProbeAll" type="button">
+              <svg class="px-ico" width="15" height="15"><use href="#px-flag"/></svg>
+              <span>全池一键体检</span>
+            </button>
+            <button class="btn btn-gold sweep-shine" id="btnAddProvider">+ 新增模型节点</button>
+          </div>
+        </div>
+        <div id="probeAllProgress" class="card probe-all-bar hidden"></div>
+        <div id="poolGroups" class="pool-groups"></div>
+      </section>
+
+      <!-- TAB 4: QUICK CONNECT & PLAYGROUND -->
+      <section id="tab-connect" class="tab-panel">
+        <!-- Universal Local Machine Auto-Discovery Card -->
+        <div class="card local-discover-card" id="localDiscoverCard">
+          <div class="local-disc-head">
+            <div>
+              <h3>
+                <svg class="px-ico" width="17" height="17"><use href="#px-radar"/></svg>
+                <span>本机算力 &amp; 环境变量一键扫描（0 注册自动收编）</span>
+              </h3>
+              <div class="muted small">支持自动发现本机 Ollama (11434)、LM Studio (1234)、llama.cpp / LocalAI / vLLM (8080/8081)、Shell 环境变量 Key 及 GitHub CLI。</div>
+            </div>
+            <span class="badge badge-green">100% 本地扫描</span>
+          </div>
+          <div class="local-disc-actions">
+            <button class="btn btn-gold sweep-shine" id="btnConnectScanLocal" type="button">
+              <svg class="px-ico" width="15" height="15"><use href="#px-radar"/></svg>
+              <span>立即全机扫描收编</span>
+            </button>
+            <button class="btn btn-pipe" id="btnConnectMagicPaste" type="button">
+              <svg class="px-ico" width="15" height="15"><use href="#px-clone"/></svg>
+              <span>万能粘贴入池</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="connect-layout">
+          <div class="card">
+            <div class="card-head-row">
+              <h3>
+                <svg class="px-ico" width="17" height="17"><use href="#px-plug"/></svg>
+                <span>快速接入配置（动态适配当前端口）</span>
+              </h3>
+              <span class="badge badge-gold" id="connectBaseUrlPill">http://127.0.0.1:8790/v1</span>
+            </div>
+            <p class="muted small">任意 OpenAI / Anthropic 兼容客户端均可共享本网关，统一使用虚拟档位模型 <code>tier-t1</code> / <code>tier-t2</code> / <code>tier-t3</code> / <code>tier-auto</code>，使用 <code>sk-&lt;应用名&gt;</code> 自动统计来源。</p>
+
+            <div class="snippet-block">
+              <div class="snippet-head">
+                <span class="snippet-title">Claude Code / Anthropic SDK 接入（支持自动桥接免费 OpenAI 节点）</span>
+                <button class="btn btn-ghost btn-sm" data-copy="snippetClaude">复制</button>
+              </div>
+              <pre id="snippetClaude" class="code-box"></pre>
+            </div>
+
+            <div class="snippet-block">
+              <div class="snippet-head">
+                <span class="snippet-title">Cursor / OpenAI SDK / IDE &amp; Chat Apps 接入</span>
+                <button class="btn btn-ghost btn-sm" data-copy="snippetOpenAI">复制</button>
+              </div>
+              <pre id="snippetOpenAI" class="code-box"></pre>
+            </div>
+
+            <div class="snippet-block">
+              <div class="snippet-head">
+                <span class="snippet-title">Aider / 通用 AI Agents &amp; 终端 cURL 快速测试</span>
+                <button class="btn btn-ghost btn-sm" data-copy="snippetCurl">复制</button>
+              </div>
+              <pre id="snippetCurl" class="code-box"></pre>
+            </div>
+          </div>
+
+          <div class="card playground-card">
+            <div class="card-head-row">
+              <h3>
+                <svg class="px-ico" width="17" height="17"><use href="#px-gamepad"/></svg>
+                <span>在线试跑（Playground）</span>
+              </h3>
+              <span class="badge badge-green">实时路由验证</span>
+            </div>
+            <div class="form-row">
+              <label>目标档位 / 模型</label>
+              <select id="pgModel" class="input">
+                <option value="tier-auto">tier-auto（智能选档）</option>
+                <option value="tier-t1">tier-t1（无敌星 · 强推理 / 规划池）</option>
+                <option value="tier-t2">tier-t2（超级蘑菇 · 工具调用主力池）</option>
+                <option value="tier-t3">tier-t3（金币体力 · 零成本 / 极速 / 本地池）</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>测试提示词</label>
+              <textarea id="pgPrompt" class="input textarea" rows="4">你好！请用一句简短俏皮的话确认你已接入 LLM Hub 省钱引擎。</textarea>
+            </div>
+            <div class="form-row inline-between">
+              <label class="checkbox-pill">
+                <input type="checkbox" id="pgWithTool" />
+                <span>附带 get_weather 工具测试 Tool Calling</span>
+              </label>
+              <button class="btn btn-gold sweep-shine" id="btnRunPlayground">
+                <svg class="px-ico" width="14" height="14"><use href="#px-play"/></svg>
+                <span>立即试跑</span>
+              </button>
+            </div>
+            <div id="pgResultBox" class="pg-result hidden">
+              <div class="pg-result-meta" id="pgResultMeta"></div>
+              <pre id="pgResultBody" class="code-box"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- FLOATING INTERACTIVE COIN-MASCOT BUDDY -->
+  <div id="mascotBuddy" class="mascot-buddy" aria-live="polite">
+    <div id="mascotBubble" class="mascot-bubble">
+      <div id="mascotBubbleText" class="mascot-bubble-text">点我领一句省钱小提示！</div>
+      <button id="btnMascotToggle" class="mascot-min-btn" type="button" title="收起 / 展开金币搭档">−</button>
+    </div>
+    <div class="mascot-avatar-wrap">
+      <div id="mascotPopHost" class="pop-host" aria-hidden="true"></div>
+      <button id="btnMascotClick" class="mascot-avatar-btn" type="button" title="戳一戳金币搭档！">
+        <span class="px-mascot-stage" aria-hidden="true">
+          <svg class="px-ico px-mascot-coin" width="16" height="16"><use href="#px-coin"/></svg>
+          <svg class="px-ico px-mascot-sprite" width="44" height="44"><use href="#px-mascot-buddy"/></svg>
+        </span>
+        <span class="mascot-badge">1P</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TOY B MODAL: COIN RUSH MINI-STAGE (0% CPU WHEN CLOSED) -->
+  <div id="coinRushModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="摸鱼冲刺小游戏">
+    <div class="modal-card modal-game">
+      <div class="modal-head">
+        <div class="game-head-left">
+          <div class="game-head-icon">
+            <svg class="px-ico" width="24" height="24"><use href="#px-gamepad"/></svg>
+          </div>
+          <div>
+            <h3 class="game-title">摸鱼冲刺 · COIN RUSH</h3>
+            <div class="game-tiein-row">
+              <span class="badge badge-gold tabular-nums" id="rushRealSavedBadge">真实已省 ¥0.00</span>
+              <span class="badge badge-green tabular-nums" id="rushRealBonusBadge">免费池加成 x1.0</span>
+              <span class="badge badge-blue tabular-nums" id="rushTotalStompBadge">累计踩扁 429: 0</span>
+            </div>
+          </div>
+        </div>
+        <button class="icon-btn" id="closeCoinRushModal" type="button" title="关闭（立即释放 0% CPU）">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body game-modal-body">
+        <!-- Arcade Scoreboard HUD -->
+        <div class="game-hud-strip tabular-nums">
+          <div class="gh-cell">
+            <span class="gh-label">SCORE</span>
+            <span class="gh-val" id="rushScore">00000</span>
+          </div>
+          <div class="gh-cell">
+            <span class="gh-label">HI-SCORE</span>
+            <span class="gh-val gh-gold" id="rushHiScore">00000</span>
+          </div>
+          <div class="gh-cell">
+            <span class="gh-label">COINS</span>
+            <span class="gh-val" id="rushCoins">0</span>
+          </div>
+          <div class="gh-cell">
+            <span class="gh-label">429 KO</span>
+            <span class="gh-val gh-green" id="rushStomped">0</span>
+          </div>
+          <div class="gh-cell gh-buff-cell">
+            <span class="gh-label">STATUS</span>
+            <span class="gh-val" id="rushBuffText">COMBO x1</span>
+          </div>
+        </div>
+
+        <!-- Crisp Pixel HTML5 Canvas Stage -->
+        <div class="game-stage-wrap" id="coinRushStageWrap">
+          <canvas id="coinRushCanvas" width="760" height="300"></canvas>
+
+          <!-- Start / Game Over Overlay -->
+          <div id="coinRushOverlay" class="game-overlay">
+            <div class="game-overlay-card">
+              <div class="game-ov-eyebrow" id="rushOvEyebrow">WORLD 0-¥ · MINI STAGE</div>
+              <div class="game-ov-title" id="rushOvTitle">金币侠冲刺 · 踩扁 429!</div>
+              <div class="game-ov-desc" id="rushOvDesc">顶起上方 ? 砖爆金币与无敌星，踩扁 429 限流板栗仔，跳过 20001 风控火球！</div>
+              <div class="game-ov-stats hidden" id="rushOvStats"></div>
+              <div class="game-ov-actions">
+                <button class="btn btn-gold sweep-shine" id="btnRushStart" type="button">
+                  <svg class="px-ico" width="15" height="15"><use href="#px-play"/></svg>
+                  <span id="rushStartLabel">开始冲刺</span>
+                </button>
+              </div>
+              <div class="game-ov-keys">点击画布 / Space / ↑ 跳跃（支持二段跳）</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Tactile Controls & Legend -->
+        <div class="game-footer-bar">
+          <div class="game-legend">
+            <span class="gl-item"><svg class="px-ico" width="14" height="14"><use href="#px-qblock"/></svg> 顶砖出无敌星</span>
+            <span class="gl-item"><svg class="px-ico" width="14" height="14"><use href="#px-goomba"/></svg> 踩头消灭 429</span>
+            <span class="gl-item"><svg class="px-ico" width="14" height="14"><use href="#px-fireflower"/></svg> 跳过 20001 火球</span>
+          </div>
+          <div class="game-ctrl-btns">
+            <button class="btn btn-pipe btn-sm" id="btnRushJump" type="button">跳跃 (Space)</button>
+            <button class="btn btn-ghost btn-sm" id="btnRushRestart" type="button">重开 (R)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Achievement Badge Wall -->
+  <div id="achievementModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-ach">
+      <div class="modal-head">
+        <div class="ach-modal-title-wrap">
+          <span class="px-star-badge ach-modal-star" aria-hidden="true">
+            <svg class="px-ico star-day" width="28" height="28"><use href="#px-star"/></svg>
+            <svg class="px-ico star-night" width="28" height="28"><use href="#px-star-neon"/></svg>
+          </span>
+          <div>
+            <h3>
+              <svg class="px-ico" width="18" height="18"><use href="#px-trophy"/></svg>
+              <span>省钱街机成就墙</span>
+            </h3>
+            <div class="muted small" id="achSummaryText">已解锁 0 / 10 枚徽章 · 全部基于真实网关数据与街机挑战实时追踪</div>
+          </div>
+        </div>
+        <button class="icon-btn" id="closeAchModal" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="ach-overall-bar">
+          <div id="achProgressFill" class="ach-overall-fill" style="width: 0%"></div>
+        </div>
+        <div id="achGrid" class="ach-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Provider -->
+  <div id="providerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="providerModalTitle">添加模型节点</h3>
+        <button class="icon-btn" id="closeProviderModal" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <form id="providerForm" class="modal-body">
+        <input type="hidden" id="pfId" />
+        <input type="hidden" id="pfCloneFromId" />
+        <div id="pfCloneBanner" class="clone-key-banner hidden">
+          <svg class="px-ico" width="15" height="15"><use href="#px-clone"/></svg>
+          <span id="pfCloneBannerText">正在复用源节点的 API Key（服务端安全继承，不向浏览器泄露明文）</span>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>显示名称 *</label>
+            <input type="text" id="pfName" class="input" required placeholder="例如：Gemini 2.5 Flash Free" />
+          </div>
+          <div class="form-row">
+            <label>厂商标识</label>
+            <input type="text" id="pfVendor" class="input" placeholder="google-gemini / openrouter / local-lan" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>接口协议</label>
+            <select id="pfFormat" class="input">
+              <option value="openai">OpenAI 兼容 (/chat/completions)</option>
+              <option value="anthropic">Anthropic 协议 (/v1/messages)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>所属档位</label>
+            <select id="pfTier" class="input">
+              <option value="t1">Tier T1 · 无敌星（强推理 / 规划）</option>
+              <option value="t2" selected>Tier T2 · 超级蘑菇（工具调用主力）</option>
+              <option value="t3">Tier T3 · 金币体力（零成本 / 极速 / 本地）</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Base URL *</label>
+          <input type="text" id="pfBaseURL" class="input" required placeholder="https://openrouter.ai/api/v1" />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>模型 ID *</label>
+            <div class="input-with-btn">
+              <input type="text" id="pfModel" class="input" required placeholder="gemini-2.5-flash" />
+              <button type="button" class="btn btn-ghost btn-sm" id="btnDiscoverModels" title="实时请求上游 /models 接口拉取模型列表">
+                <svg class="px-ico" width="13" height="13"><use href="#px-radar"/></svg>
+                <span>拉取 /models</span>
+              </button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>API Key <span class="muted small" id="pfKeyHint">（本地算力可留空）</span></label>
+            <input type="password" id="pfAPIKey" class="input" placeholder="sk-... / gsk_... / 厂商 API Key" autocomplete="off" />
+          </div>
+        </div>
+        <div id="pfDiscoverBox" class="discover-box hidden">
+          <div class="discover-head">
+            <span class="discover-title" id="pfDiscoverTitle">已拉取上游模型（勾选多个可 1 Key 批量入池）</span>
+            <input type="text" id="pfDiscoverSearch" class="input input-sm" placeholder="筛选模型 ID…" style="max-width:190px" />
+          </div>
+          <div id="pfDiscoverList" class="discover-list"></div>
+        </div>
+        <div class="form-grid-4">
+          <div class="form-row">
+            <label>RPM 上限</label>
+            <input type="number" id="pfRPM" class="input" min="0" value="20" />
+          </div>
+          <div class="form-row">
+            <label>日请求 RPD</label>
+            <input type="number" id="pfRPD" class="input" min="0" value="200" />
+          </div>
+          <div class="form-row">
+            <label>最大并发 (0=无限)</label>
+            <input type="number" id="pfConc" class="input" min="0" value="2" />
+          </div>
+          <div class="form-row">
+            <label>优先级</label>
+            <input type="number" id="pfPriority" class="input" value="60" />
+          </div>
+        </div>
+        <div class="form-grid-4">
+          <div class="form-row">
+            <label>重置时区</label>
+            <select id="pfTZ" class="input">
+              <option value="UTC">UTC 零点</option>
+              <option value="Asia/Shanghai">北京时间 00:00</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>上下文 (K)</label>
+            <input type="number" id="pfCtx" class="input" min="4" value="128" />
+          </div>
+          <div class="form-row">
+            <label>连接超时 (ms)</label>
+            <input type="number" id="pfDialMS" class="input" min="500" value="5000" />
+          </div>
+          <div class="form-row">
+            <label>日 Token 上限</label>
+            <input type="number" id="pfTPD" class="input" min="0" value="0" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label>节点独立代理（留空则遵循全局代理）</label>
+          <input type="text" id="pfProxyURL" class="input" placeholder="http://127.0.0.1:7890" />
+        </div>
+        <div class="checkbox-row">
+          <label class="checkbox-pill"><input type="checkbox" id="pfEnabled" checked /><span>启用该节点</span></label>
+          <label class="checkbox-pill"><input type="checkbox" id="pfToolCapable" checked /><span>支持 Tool Calling</span></label>
+          <label class="checkbox-pill"><input type="checkbox" id="pfUseProxy" /><span>走代理访问</span></label>
+          <label class="checkbox-pill"><input type="checkbox" id="pfIsPaid" /><span>付费保底节点</span></label>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" id="cancelProviderModal">取消</button>
+          <button type="submit" class="btn btn-gold sweep-shine" id="btnSubmitProvider">保存节点</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Global Settings -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3>
+          <svg class="px-ico" width="17" height="17"><use href="#px-gear"/></svg>
+          <span>全局网关与代理设置</span>
+        </h3>
+        <button class="icon-btn" id="closeSettingsModal" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <div class="form-row">
+          <label>全局 HTTP / SOCKS5 代理（供海外免费厂商与 OpenRouter 雷达使用）</label>
+          <div class="input-with-btn">
+            <input type="text" id="stProxy" class="input" placeholder="http://127.0.0.1:7897（留空则读取系统代理）" />
+            <button type="button" class="btn btn-ghost btn-sm" id="btnSettingsDetectProxy">
+              <svg class="px-ico" width="13" height="13"><use href="#px-globe"/></svg>
+              <span>自动识别系统代理</span>
+            </button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>OpenRouter API Key（用于一键批量同步 :free 免费模型入池）</label>
+          <input type="password" id="stORKey" class="input" placeholder="粘贴 OpenRouter API Key..." autocomplete="off" />
+          <div class="muted small" id="stORKeyHint"></div>
+        </div>
+        <div class="form-row">
+          <label>美元换算人民币汇率（用于省钱金库估算）</label>
+          <input type="number" step="0.01" id="stFX" class="input" value="7.25" />
+        </div>
+        <div class="checkbox-row">
+          <label class="checkbox-pill">
+            <input type="checkbox" id="stStrictZero" />
+            <span>开启「严格零成本」模式（绝不降级到任何付费节点）</span>
+          </label>
+          <label class="checkbox-pill">
+            <input type="checkbox" id="stAutoStart" />
+            <span>开机自动启动网关（macOS LaunchAgent）</span>
+          </label>
+        </div>
+        <div class="backup-section">
+          <div class="backup-title">配置备份与恢复（JSON）</div>
+          <div class="backup-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnExportRedacted">
+              <svg class="px-ico" width="13" height="13"><use href="#px-export"/></svg>
+              <span>导出脱敏配置</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnExportFull">
+              <svg class="px-ico" width="13" height="13"><use href="#px-lock"/></svg>
+              <span>导出完整配置 (含 Key)</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnImportBackup">
+              <svg class="px-ico" width="13" height="13"><use href="#px-import"/></svg>
+              <span>导入 JSON 备份</span>
+            </button>
+            <input type="file" id="importBackupFile" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" id="cancelSettingsModal">取消</button>
+          <button type="submit" class="btn btn-gold sweep-shine">保存设置</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: OpenRouter Sync Key Prompt -->
+  <div id="syncModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3>
+          <svg class="px-ico" width="17" height="17"><use href="#px-bolt"/></svg>
+          <span>同步 OpenRouter `:free` 免费模型</span>
+        </h3>
+        <button class="icon-btn" id="closeSyncModal" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <form id="syncForm" class="modal-body">
+        <p class="muted small">自动挑选最靠前的免费工具调用模型同步到 T2/T3，不会产生重复节点，并自动停用已下架的免费模型。</p>
+        <div class="form-row">
+          <label>OpenRouter API Key（若设置中已保存可留空）</label>
+          <input type="password" id="syncORKey" class="input" placeholder="粘贴 OpenRouter API Key..." autocomplete="off" />
+        </div>
+        <div class="form-row">
+          <label>最多导入模型数</label>
+          <input type="number" id="syncMaxImport" class="input" min="1" max="20" value="8" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" id="cancelSyncModal">取消</button>
+          <button type="submit" class="btn btn-gold sweep-shine">立即同步入池</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Magic Paste Smart Onboarding -->
+  <div id="magicPasteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="万能粘贴一键入池">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>
+          <svg class="px-ico" width="17" height="17"><use href="#px-clone"/></svg>
+          <span>万能粘贴 · 一键识图入池</span>
+        </h3>
+        <button class="icon-btn" id="closeMagicPasteModal" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="muted small" style="margin-top:0">直接粘贴任意厂商 API Key（支持 OpenRouter / Google Gemini / Groq / Cerebras / NVIDIA NIM / GitHub Models / ModelScope），或整段 <code>.env</code> / <code>export</code> / <code>curl</code> / JSON 配置，自动识别厂商并 1 Key 多档编组！</p>
+        <div class="form-row">
+          <div class="inline-between" style="margin-bottom:6px">
+            <label style="margin:0">粘贴区域（可同时粘贴多个 Key）</label>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnMagicPasteFromClip">
+              <svg class="px-ico" width="13" height="13"><use href="#px-sparkle"/></svg>
+              <span>从剪贴板粘贴</span>
+            </button>
+          </div>
+          <textarea id="magicPasteInput" class="input textarea" rows="5" placeholder="粘贴 OpenRouter / Gemini / Groq / GitHub Key 或整段 .env / curl 命令…"></textarea>
+        </div>
+        <div id="magicParsePreview" class="magic-preview-box hidden">
+          <div class="magic-preview-summary" id="magicParseSummary"></div>
+          <div id="magicParseCards" class="magic-cand-list"></div>
+        </div>
+        <div class="checkbox-row" style="margin-top:10px">
+          <label class="checkbox-pill">
+            <input type="checkbox" id="magicAutoProbeCheck" checked />
+            <span>入池后自动触发全池快速体检</span>
+          </label>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" id="cancelMagicPasteModal">取消</button>
+          <button type="button" class="btn btn-gold sweep-shine" id="btnMagicImportConfirm" disabled>
+            <svg class="px-ico" width="14" height="14"><use href="#px-bolt"/></svg>
+            <span>一键批量入池</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Universal Local Machine Scanner -->
+  <div id="localScanModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="全机扫描收编">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>
+          <svg class="px-ico" width="17" height="17"><use href="#px-radar"/></svg>
+          <span>全机一键扫描收编（0 注册复用本机算力与 Key）</span>
+        </h3>
+        <button class="icon-btn" id="closeLocalScanModal" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="localScanSources" class="local-scan-sources"></div>
+        <div id="localScanCandidates" class="magic-cand-list" style="margin-top:10px"></div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" id="btnRescanLocal">↻ 重新扫描</button>
+          <button type="button" class="btn btn-gold sweep-shine" id="btnConfirmImportLocal" disabled>
+            <svg class="px-ico" width="14" height="14"><use href="#px-import"/></svg>
+            <span>一键收编全部新节点</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gold Achievement Unlock Toast Stack -->
+  <div id="achToastStack" class="ach-toast-stack" aria-live="polite"></div>
+
+  <!-- Standard Toast Container -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

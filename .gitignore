@@ -1,0 +1,19 @@
+# Build & Release Artifacts
+/dist/
+/release/
+*.dmg
+*.tar.gz
+*.zip
+/llm-hubd
+
+# Local Runtime State & Secrets
+state.json
+runtime.json
+*.log
+.env
+.env.*
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
