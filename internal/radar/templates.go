@@ -21,6 +21,9 @@ type ProviderTemplate struct {
 	RPMLimit        int      `json:"rpm_limit"`
 	RPDLimit        int      `json:"rpd_limit"`
 	TPDLimit        int64    `json:"tpd_limit"`
+	TotalTokenLimit int64    `json:"total_token_limit,omitempty"`
+	BudgetGuard     bool     `json:"budget_guard,omitempty"`
+	BillingWarning  string   `json:"billing_warning,omitempty"`
 	ResetTZ         string   `json:"reset_tz"`
 	MaxConcurrency  int      `json:"max_concurrency"`
 	DialTimeoutMS   int      `json:"dial_timeout_ms"`
@@ -227,18 +230,45 @@ func CuratedTemplates() []ProviderTemplate {
 			RequiresKey:     true,
 		},
 		{
+			Key:             "ant-maas",
+			Name:            "蚂蚁集团 MaaS (TokenPlan 预付费)",
+			Vendor:          "ant-maas",
+			Region:          "cn",
+			Badge:           "最高 5000 积分",
+			Summary:         "蚂蚁数科 OpenAI 兼容聚合接口，国内免代理直连；支持 Ling / DeepSeek / Qwen 等百款模型，注册+免费版+支付宝 AI 福利社最高领 5000 积分。",
+			QuotaHint:       "一次性赠送积分（非每日重置）· 已默认开启 20M Token 防扣费硬锁",
+			SignupURL:       "https://maas.antdigital.com/pricing",
+			Format:          store.FormatOpenAI,
+			BaseURL:         "https://maas-api.antdigital.com/v1",
+			DefaultModel:    "Ling-3.2-flash",
+			SuggestedModels: []string{"Ling-3.2-flash", "Ling-3.2-air", "lingdt-3.0-flash", "DeepSeek-R1", "Qwen3-235B-A22B"},
+			DefaultTier:     store.TierT2,
+			UseProxy:        false,
+			RPMLimit:        30,
+			RPDLimit:        500,
+			TotalTokenLimit: 20_000_000,
+			BudgetGuard:     true,
+			BillingWarning:  "创建 Key 务必选 TokenPlan 预付费！默认 Key 删不掉且积分归零后仍会扣费，已自动开启总预算防扣费锁，请勿泄露 Key。",
+			ResetTZ:         store.TZShanghai,
+			MaxConcurrency:  2,
+			DialTimeoutMS:   5000,
+			ContextWindowK:  128,
+			ToolCapable:     true,
+			RequiresKey:     true,
+		},
+		{
 			Key:             "bigmodel",
-			Name:            "智谱 BigModel Free (GLM-4-Flash)",
+			Name:            "智谱 BigModel / ZCode (GLM-5.4 & Flash)",
 			Vendor:          "bigmodel",
 			Region:          "cn",
-			Badge:           "永久免费 Flash",
-			Summary:         "智谱开放平台永久免费 GLM-4-Flash / GLM-4-Flash-250414，国内直连极速响应。",
-			QuotaHint:       "永久免费 · 高并发限流保护",
+			Badge:           "永久免费 + 周末赠金",
+			Summary:         "智谱开放平台永久免费 GLM-4-Flash / GLM-4.5-Flash，国内直连极速响应；同时支持 ZCode 活动赠送的限时 GLM-5.4 Token 冲刺调度。",
+			QuotaHint:       "GLM-4-Flash 永久免费 · ZCode 限时活动建议配置到期时间 + 临期优先冲刺",
 			SignupURL:       "https://open.bigmodel.cn/usercenter/apikeys",
 			Format:          store.FormatOpenAI,
 			BaseURL:         "https://open.bigmodel.cn/api/paas/v4",
 			DefaultModel:    "glm-4-flash",
-			SuggestedModels: []string{"glm-4-flash", "glm-4-flash-250414", "glm-z1-flash"},
+			SuggestedModels: []string{"glm-4-flash", "glm-4.5-flash", "glm-5.4", "glm-z1-flash"},
 			DefaultTier:     store.TierT3,
 			UseProxy:        false,
 			RPMLimit:        60,

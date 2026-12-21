@@ -29,10 +29,15 @@ type Provider struct {
 	IsPaid         bool   `json:"is_paid"`
 	UseProxy       bool   `json:"use_proxy"`
 	ProxyURL       string `json:"proxy_url,omitempty"`
-	RPMLimit       int    `json:"rpm_limit"`        // 0 = unlimited
-	RPDLimit       int    `json:"rpd_limit"`        // 0 = unlimited
-	TPDLimit       int64  `json:"tpd_limit"`        // 0 = unlimited
-	ResetTZ        string `json:"reset_tz"`         // "UTC" | "Asia/Shanghai"
+	RPMLimit        int        `json:"rpm_limit"`                  // 0 = unlimited
+	RPDLimit        int        `json:"rpd_limit"`                  // 0 = unlimited
+	TPDLimit        int64      `json:"tpd_limit"`                  // 0 = unlimited
+	TotalTokenLimit int64      `json:"total_token_limit,omitempty"` // 0 = unlimited; lifetime hard cap (never resets daily)
+	TotalReqLimit   int64      `json:"total_req_limit,omitempty"`   // 0 = unlimited; lifetime request hard cap
+	ExpiresAt       *time.Time `json:"expires_at,omitempty"`        // optional promo/trial expiration timestamp
+	ExpiryBoost     bool       `json:"expiry_boost,omitempty"`      // prioritize burning expiring free credits first (<=72h)
+	BudgetGuard     bool       `json:"budget_guard,omitempty"`      // hard-lock on budget/credit exhaustion to prevent post-paid billing
+	ResetTZ         string     `json:"reset_tz"`                    // "UTC" | "Asia/Shanghai"
 	MaxConcurrency int    `json:"max_concurrency"`  // 0 = unlimited
 	DialTimeoutMS  int    `json:"dial_timeout_ms"`  // default 5000, 2000 for local LAN
 	ContextWindowK int    `json:"context_window_k"` // e.g. 128 for 128k tokens
@@ -67,13 +72,14 @@ type ProbeStepResult struct {
 	Detail    string `json:"detail"`
 }
 
-// ProbeResult holds the full 3-step smoke test report for a provider.
+// ProbeResult holds the full 4-step smoke test report for a provider.
 type ProbeResult struct {
-	ProbedAt     time.Time       `json:"probed_at"`
-	OverallOK    bool            `json:"overall_ok"`
-	Connectivity ProbeStepResult `json:"connectivity"`
-	ToolCalling  ProbeStepResult `json:"tool_calling"`
-	SecurityTone ProbeStepResult `json:"security_tone"`
+	ProbedAt     time.Time        `json:"probed_at"`
+	OverallOK    bool             `json:"overall_ok"`
+	Connectivity ProbeStepResult  `json:"connectivity"`
+	ToolCalling  ProbeStepResult  `json:"tool_calling"`
+	SecurityTone ProbeStepResult  `json:"security_tone"`
+	QualityCheck *ProbeStepResult `json:"quality_check,omitempty"`
 }
 
 // Settings holds global daemon configuration.
@@ -81,7 +87,8 @@ type Settings struct {
 	StrictZeroCost   bool    `json:"strict_zero_cost"`
 	GlobalProxyURL   string  `json:"global_proxy_url"`
 	OpenRouterAPIKey string  `json:"openrouter_api_key"`
-	FXRateCNY        float64 `json:"fx_rate_cny"` // USD to CNY for savings counter (default 7.25)
+	FXRateCNY        float64 `json:"fx_rate_cny"`              // USD to CNY for savings counter (default 7.25)
+	PromoFeedURL     string  `json:"promo_feed_url,omitempty"` // optional remote JSON feed for daily free-token intel
 }
 
 // ClientDailyStats aggregates usage per client app (e.g. Claude Code, Cursor, Aider, Local) for a day.
@@ -173,13 +180,42 @@ type RadarCache struct {
 	Models    []DiscoveredModel `json:"models"`
 }
 
+// PromoDrop describes a curated, subscribed, or AI-parsed free-token bonus, timed giveaway, trial, or app perk.
+type PromoDrop struct {
+	ID              string `json:"id"`
+	Title           string `json:"title"`
+	Vendor          string `json:"vendor"`
+	Category        string `json:"category"` // "headline" | "weekend" | "trial" | "app_free"
+	CategoryLabel   string `json:"category_label"`
+	QuotaBadge      string `json:"quota_badge"`
+	Summary         string `json:"summary"`
+	ClaimSteps      string `json:"claim_steps"`
+	Caution         string `json:"caution,omitempty"`
+	Difficulty      string `json:"difficulty"` // "极易" | "容易" | "较难"
+	Stars           int    `json:"stars"`      // 1..5 recommendation rating
+	SignupURL       string `json:"signup_url,omitempty"`
+	PricingURL      string `json:"pricing_url,omitempty"`
+	APIBaseURL      string `json:"api_base_url,omitempty"`
+	TemplateKey     string `json:"template_key,omitempty"`
+	DefaultModel    string `json:"default_model,omitempty"`
+	DefaultTier     string `json:"default_tier,omitempty"`
+	TotalTokenLimit int64  `json:"total_token_limit,omitempty"`
+	BudgetGuard     bool   `json:"budget_guard,omitempty"`
+	ExpiryBoost     bool   `json:"expiry_boost,omitempty"`
+	ExpiresAt       string `json:"expires_at,omitempty"` // RFC3339 timestamp if timed
+	PublishedAt     string `json:"published_at,omitempty"`
+	SourceNote      string `json:"source_note,omitempty"`
+	IsCustom        bool   `json:"is_custom,omitempty"`
+}
+
 // State is the full persisted JSON document stored at state.json.
 type State struct {
-	Version    int                          `json:"version"`
-	Settings   Settings                     `json:"settings"`
-	Providers  []*Provider                  `json:"providers"`
-	ClientDay  map[string]*ClientDailyStats `json:"client_day"` // key: "<YYYY-MM-DD>|<client>"
-	TotalSaved float64                      `json:"total_saved_usd"`
-	Logs       []RequestLog                 `json:"logs"`
-	Radar      RadarCache                   `json:"radar"`
+	Version      int                          `json:"version"`
+	Settings     Settings                     `json:"settings"`
+	Providers    []*Provider                  `json:"providers"`
+	ClientDay    map[string]*ClientDailyStats `json:"client_day"` // key: "<YYYY-MM-DD>|<client>"
+	TotalSaved   float64                      `json:"total_saved_usd"`
+	Logs         []RequestLog                 `json:"logs"`
+	Radar        RadarCache                   `json:"radar"`
+	CustomPromos []PromoDrop                  `json:"custom_promos,omitempty"`
 }

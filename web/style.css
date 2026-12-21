@@ -3283,6 +3283,213 @@ body.star-rainbow-active .brick-smash-bar {
 }
 
 /* ==========================================================================
+   Free-Token Intel Board, Budget Guard & Expiry Countdown (v1.2.0)
+   ========================================================================== */
+.promo-intel-card {
+  margin-bottom: 16px;
+  border: 1.5px solid rgba(245, 158, 11, 0.35);
+}
+.promo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.promo-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.promo-item:hover {
+  border-color: rgba(245, 158, 11, 0.55);
+  transform: translateY(-1px);
+}
+.promo-item.is-expired {
+  opacity: 0.62;
+  filter: grayscale(0.35);
+}
+.promo-item.is-custom {
+  border-color: rgba(59, 130, 246, 0.36);
+}
+.promo-parser-drawer {
+  margin: 12px 0 14px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: rgba(59, 130, 246, 0.06);
+  border: 1.5px dashed rgba(59, 130, 246, 0.42);
+}
+[data-theme="dark"] .promo-parser-drawer {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(96, 165, 250, 0.44);
+}
+.promo-parser-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.promo-parser-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+}
+.promo-parser-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.promo-parser-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.promo-parser-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.promo-parser-result {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.promo-parser-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.promo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.promo-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.promo-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.promo-summary {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.promo-steps {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(59, 130, 246, 0.06);
+  border: 1px dashed rgba(59, 130, 246, 0.28);
+}
+.promo-caution, .tpl-warn-strip, .billing-warn-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(239, 68, 68, 0.09);
+  border: 1px solid rgba(239, 68, 68, 0.34);
+  color: #b91c1c;
+}
+[data-theme="dark"] .promo-caution,
+[data-theme="dark"] .tpl-warn-strip,
+[data-theme="dark"] .billing-warn-banner {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.42);
+  color: #fecaca;
+}
+.tpl-warn-strip {
+  margin-top: 6px;
+  font-size: 11.5px;
+}
+.billing-warn-banner {
+  margin-bottom: 10px;
+}
+.promo-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+  flex-wrap: wrap;
+}
+.budget-guard-box {
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 11px;
+  background: rgba(245, 158, 11, 0.07);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+[data-theme="dark"] .budget-guard-box {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(251, 191, 36, 0.34);
+}
+.budget-guard-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--gold-600);
+  margin-bottom: 8px;
+}
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.budget-mini-wrap {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+.progress-fill.gold {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+.badge-red {
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+[data-theme="dark"] .badge-red {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fca5a5;
+}
+.lamp-budget_capped, .lamp-expired {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22);
+}
+@media (max-width: 900px) {
+  .promo-grid, .form-grid-3 { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
    Responsive Adjustments
    ========================================================================== */
 @media (max-width: 1024px) {

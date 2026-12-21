@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-VERSION="${VERSION:-v1.1.0}"
+VERSION="${VERSION:-v1.2.0}"
 RELEASE_DIR="$ROOT_DIR/release"
 BUILD_DIR="$ROOT_DIR/dist"
 APP_NAME="LLM Hub.app"

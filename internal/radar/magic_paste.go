@@ -23,10 +23,13 @@ type MagicCandidate struct {
 	APIKeyPreview  string `json:"api_key_preview"`
 	HasAPIKey      bool   `json:"has_api_key"`
 	UseProxy       bool   `json:"use_proxy"`
-	RPMLimit       int    `json:"rpm_limit"`
-	RPDLimit       int    `json:"rpd_limit"`
-	TPDLimit       int64  `json:"tpd_limit"`
-	ResetTZ        string `json:"reset_tz"`
+	RPMLimit        int    `json:"rpm_limit"`
+	RPDLimit        int    `json:"rpd_limit"`
+	TPDLimit        int64  `json:"tpd_limit"`
+	TotalTokenLimit int64  `json:"total_token_limit,omitempty"`
+	BudgetGuard     bool   `json:"budget_guard,omitempty"`
+	ExpiryBoost     bool   `json:"expiry_boost,omitempty"`
+	ResetTZ         string `json:"reset_tz"`
 	MaxConcurrency int    `json:"max_concurrency"`
 	DialTimeoutMS  int    `json:"dial_timeout_ms"`
 	ContextWindowK int    `json:"context_window_k"`
@@ -451,10 +454,26 @@ func parseGenericSnippet(text string) (MagicCandidate, bool) {
 	}
 	lowHost := strings.ToLower(host)
 	isPrivateHost := isLocalOrPrivateHost(lowHost)
-	isLocalOrCN := isPrivateHost || strings.HasSuffix(lowHost, ".cn")
+	isLocalOrCN := isPrivateHost || strings.HasSuffix(lowHost, ".cn") || strings.Contains(lowHost, "antdigital.com")
+
+	vendor := host
+	vendorLabel := "自定义配置 (" + host + ")"
+	var totalTokenLimit int64
+	budgetGuard := false
+	notes := "万能粘贴从配置片段自动解析"
+
+	if strings.Contains(lowHost, "antdigital.com") {
+		vendor = "ant-maas"
+		vendorLabel = "蚂蚁集团 MaaS (防扣费锁)"
+		totalTokenLimit = 20_000_000
+		budgetGuard = true
+		notes = "蚂蚁 MaaS TokenPlan · 已自动开启 20M 总预算防扣费锁"
+	}
 
 	if model == "" {
 		switch {
+		case strings.Contains(lowHost, "antdigital.com"):
+			model = "Ling-3.2-flash"
 		case strings.Contains(lowHost, "bigmodel.cn"):
 			model = "glm-4-flash"
 		case strings.Contains(lowHost, "siliconflow.cn"):
@@ -466,7 +485,11 @@ func parseGenericSnippet(text string) (MagicCandidate, bool) {
 		}
 	}
 	if name == "" {
-		name = fmt.Sprintf("%s · %s", host, model)
+		if vendor == "ant-maas" {
+			name = fmt.Sprintf("蚂蚁 MaaS · %s", model)
+		} else {
+			name = fmt.Sprintf("%s · %s", host, model)
+		}
 	}
 	resetTZ := store.TZUTC
 	if isLocalOrCN {
@@ -482,24 +505,26 @@ func parseGenericSnippet(text string) (MagicCandidate, bool) {
 	}
 
 	return MagicCandidate{
-		Name:           name,
-		Vendor:         host,
-		VendorLabel:    "自定义配置 (" + host + ")",
-		Format:         format,
-		BaseURL:        baseURL,
-		Model:          model,
-		Tier:           tier,
-		UseProxy:       !isLocalOrCN,
-		RPMLimit:       20,
-		RPDLimit:       200,
-		ResetTZ:        resetTZ,
-		MaxConcurrency: maxConc,
-		DialTimeoutMS:  dialMS,
-		ContextWindowK: 128,
-		ToolCapable:    true,
-		Priority:       68,
-		Notes:          "万能粘贴从配置片段自动解析",
-		APIKey:         apiKey,
+		Name:            name,
+		Vendor:          vendor,
+		VendorLabel:     vendorLabel,
+		Format:          format,
+		BaseURL:         baseURL,
+		Model:           model,
+		Tier:            tier,
+		UseProxy:        !isLocalOrCN,
+		RPMLimit:        20,
+		RPDLimit:        200,
+		TotalTokenLimit: totalTokenLimit,
+		BudgetGuard:     budgetGuard,
+		ResetTZ:         resetTZ,
+		MaxConcurrency:  maxConc,
+		DialTimeoutMS:   dialMS,
+		ContextWindowK:  128,
+		ToolCapable:     true,
+		Priority:        68,
+		Notes:           notes,
+		APIKey:          apiKey,
 	}, true
 }
 

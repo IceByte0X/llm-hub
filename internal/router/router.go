@@ -47,9 +47,12 @@ func (e *ExhaustedError) Error() string {
 type RuntimeSnapshot struct {
 	ActiveConcurrency int    `json:"active_concurrency"`
 	CurrentRPM        int    `json:"current_rpm"`
-	HealthStatus      string `json:"health_status"` // "healthy" | "busy" | "cooldown" | "exhausted" | "disabled"
+	HealthStatus      string `json:"health_status"` // "healthy" | "busy" | "cooldown" | "exhausted" | "budget_capped" | "expired" | "disabled"
 	NextResetAt       string `json:"next_reset_at"`
 	NextResetInSec    int64  `json:"next_reset_in_sec"`
+	ExpiresInSec      int64  `json:"expires_in_sec,omitempty"`
+	ExpiringSoon      bool   `json:"expiring_soon,omitempty"`
+	BudgetUsedPct     int    `json:"budget_used_pct,omitempty"`
 }
 
 // Router manages tier resolution, least-pressure selection, RPM windows, and concurrency leases.
@@ -121,6 +124,26 @@ func (r *Router) RuntimeStatus(p *store.Provider) RuntimeSnapshot {
 		NextResetAt:    nextMid.Format(time.RFC3339),
 		NextResetInSec: int64(math.Max(0, nextMid.Sub(now).Seconds())),
 	}
+	if p.ExpiresAt != nil {
+		rem := int64(p.ExpiresAt.Sub(now).Seconds())
+		if rem > 0 {
+			snap.ExpiresInSec = rem
+			snap.ExpiringSoon = rem <= int64((72 * time.Hour).Seconds())
+		}
+	}
+	if p.TotalTokenLimit > 0 {
+		pct := int(math.Round(float64(p.TotalTokens) * 100.0 / float64(p.TotalTokenLimit)))
+		if pct > 100 {
+			pct = 100
+		}
+		snap.BudgetUsedPct = pct
+	} else if p.TotalReqLimit > 0 {
+		pct := int(math.Round(float64(p.TotalRequests) * 100.0 / float64(p.TotalReqLimit)))
+		if pct > 100 {
+			pct = 100
+		}
+		snap.BudgetUsedPct = pct
+	}
 
 	r.mu.Lock()
 	snap.ActiveConcurrency = r.active[p.ID]
@@ -129,6 +152,15 @@ func (r *Router) RuntimeStatus(p *store.Provider) RuntimeSnapshot {
 
 	if !p.Enabled {
 		snap.HealthStatus = "disabled"
+		return snap
+	}
+	if p.ExpiresAt != nil && !now.Before(*p.ExpiresAt) {
+		snap.HealthStatus = "expired"
+		return snap
+	}
+	if (p.TotalTokenLimit > 0 && p.TotalTokens >= p.TotalTokenLimit) ||
+		(p.TotalReqLimit > 0 && p.TotalRequests >= p.TotalReqLimit) {
+		snap.HealthStatus = "budget_capped"
 		return snap
 	}
 	if (p.RPDLimit > 0 && p.DailyRequests >= p.RPDLimit) || (p.TPDLimit > 0 && p.DailyTokens >= p.TPDLimit) {
@@ -265,6 +297,15 @@ func (r *Router) checkEligibleLocked(p *store.Provider, req SelectRequest, stric
 			return fmt.Errorf("input tokens %d exceed context window %dk", req.EstimatedInputTokens, p.ContextWindowK)
 		}
 	}
+	if p.ExpiresAt != nil && !now.Before(*p.ExpiresAt) {
+		return fmt.Errorf("provider %s expired at %s", p.ID, p.ExpiresAt.Format(time.RFC3339))
+	}
+	if p.TotalTokenLimit > 0 && p.TotalTokens >= p.TotalTokenLimit {
+		return fmt.Errorf("provider %s lifetime token budget capped (%d/%d)", p.ID, p.TotalTokens, p.TotalTokenLimit)
+	}
+	if p.TotalReqLimit > 0 && p.TotalRequests >= p.TotalReqLimit {
+		return fmt.Errorf("provider %s lifetime request budget capped (%d/%d)", p.ID, p.TotalRequests, p.TotalReqLimit)
+	}
 	if p.CooldownUntil != nil && now.Before(*p.CooldownUntil) {
 		return fmt.Errorf("provider %s in cooldown until %s", p.ID, p.CooldownUntil.Format(time.RFC3339))
 	}
@@ -329,6 +370,19 @@ func (r *Router) pickLeastPressuredLocked(candidates []*store.Provider, preferre
 		}
 		// Priority bonus (typical priority 0..100, gentle weight so load still spreads as quota fills).
 		score -= float64(p.Priority) * 0.25
+		// Expiry-First Boost: prioritize burning free promo credits expiring within 72h so they never go to waste.
+		if !p.IsPaid && p.ExpiresAt != nil && p.ExpiryBoost {
+			rem := p.ExpiresAt.Sub(now)
+			if rem > 0 && rem <= 24*time.Hour {
+				score -= 45.0
+			} else if rem > 0 && rem <= 72*time.Hour {
+				score -= 25.0
+			}
+		}
+		// Mildly deprioritize models that failed the anti-quantization/IQ quality check.
+		if p.LastProbe != nil && p.LastProbe.QualityCheck != nil && !p.LastProbe.QualityCheck.Passed {
+			score += 30.0
+		}
 		// Small bonus for native format match (avoids Anthropic<->OpenAI translation overhead when both exist).
 		if preferredFormat != "" && strings.EqualFold(p.Format, preferredFormat) {
 			score -= 3.0

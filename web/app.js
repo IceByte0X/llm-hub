@@ -5,6 +5,8 @@
     overview: null,
     providers: [],
     templates: [],
+    promos: [],
+    hideExpiredPromos: false,
     radarCache: { models: [] },
     openrouterKeySet: false,
     settings: {},
@@ -1800,6 +1802,22 @@
     const m = Math.floor((sec % 3600) / 60);
     return `${h}小时 ${String(m).padStart(2, '0')}分后重置`;
   }
+  function fmtDurationShort(sec) {
+    if (!sec || sec <= 0) return '已到期';
+    const d = Math.floor(sec / 86400);
+    const h = Math.floor((sec % 86400) / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    if (d > 0) return `${d}天${h}小时`;
+    if (h > 0) return `${h}小时${m}分`;
+    return `${Math.max(1, m)}分钟`;
+  }
+  function toDateTimeLocalValue(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
   function fmtUptime(sec) {
     if (sec < 60) return `${sec}s`;
     if (sec < 3600) return `${Math.floor(sec / 60)}m ${sec % 60}s`;
@@ -1885,11 +1903,13 @@
       state.overview = ov;
       state.providers = provs.providers || [];
       state.templates = radarData.templates || [];
+      state.promos = radarData.promos || [];
       state.radarCache = radarData.openrouter_free || { models: [] };
       state.openrouterKeySet = !!radarData.openrouter_key_set;
       state.settings = st;
 
       renderOverview();
+      renderPromos();
       renderRadar();
       renderPool();
       renderConnectSnippets();
@@ -2205,8 +2225,256 @@
   }
 
   // =========================================================================
-  // 13. Render Radar
+  // 13. Render Free-Token Intel Board & Radar
   // =========================================================================
+  function renderPromos() {
+    const grid = $('promoIntelGrid');
+    if (!grid) return;
+    const all = state.promos || [];
+    const activeCount = all.filter((p) => !p.expired).length;
+    const badge = $('promoCountBadge');
+    if (badge) {
+      badge.textContent = `${activeCount}/${all.length} 条有效`;
+    }
+    const items = state.hideExpiredPromos ? all.filter((p) => !p.expired) : all;
+    if (items.length === 0) {
+      grid.innerHTML = '<div class="empty-state">当前没有可展示的免费 Token 情报，取消「隐藏已过期」或点击「刷新情报」。</div>';
+      return;
+    }
+
+    const catIcon = { headline: 'star', weekend: 'bolt', trial: 'globe', app_free: 'goomba' };
+    const catCls = { headline: 'badge-gold', weekend: 'badge-green', trial: 'badge-blue', app_free: 'badge-orange' };
+
+    grid.innerHTML = items.map((p) => {
+      const ico = catIcon[p.category] || 'sparkle';
+      const cCls = catCls[p.category] || 'badge-neutral';
+      let timePill = '';
+      if (p.expired) {
+        timePill = '<span class="badge badge-red">已过期</span>';
+      } else if (p.expires_at && p.remaining_sec > 0) {
+        timePill = `<span class="badge ${p.expiring_soon ? 'badge-orange' : 'badge-blue'} inline-ico-text">${pxIcon('clock', 11)}<span>剩 ${fmtDurationShort(p.remaining_sec)}</span></span>`;
+      } else if (p.source_note) {
+        timePill = `<span class="badge badge-neutral">${esc(p.source_note)}</span>`;
+      }
+
+      const cautionHTML = p.caution
+        ? `<div class="promo-caution">${pxIcon('gate', 13)}<span>${esc(p.caution)}</span></div>`
+        : '';
+
+      const links = [];
+      if (p.pricing_url) {
+        links.push(`<a href="${esc(p.pricing_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" data-watch-clipboard="${esc(p.vendor)}">价格页领免费版 ↗</a>`);
+      } else if (p.signup_url) {
+        links.push(`<a href="${esc(p.signup_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" data-watch-clipboard="${esc(p.vendor)}">直达官方入口 ↗</a>`);
+      }
+      if (p.api_base_url && !p.expired) {
+        const btnTxt = p.expiry_boost ? '限时冲刺接入' : (p.budget_guard ? '带防扣费锁接入' : '一键预填接入');
+        links.push(`<button class="btn btn-gold btn-sm sweep-shine" type="button" data-promo-onboard="${esc(p.id)}">${pxIcon('bolt', 13)}<span>${btnTxt}</span></button>`);
+      }
+
+      const delBtn = p.is_custom
+        ? `<button class="btn btn-ghost btn-sm" type="button" data-promo-del="${esc(p.id)}" title="移除这条自定义情报">${pxIcon('cross', 11)}<span>移除</span></button>`
+        : '';
+      const customTag = p.is_custom ? '<span class="badge badge-blue">自解析</span>' : '';
+
+      return `
+        <div class="promo-item ${p.expired ? 'is-expired' : ''} ${p.is_custom ? 'is-custom' : ''}">
+          <div class="promo-top">
+            <div class="promo-title-wrap">
+              <span class="badge ${cCls} inline-ico-text">${pxIcon(ico, 12)}<span>${esc(p.category_label || p.category)}</span></span>
+              <span class="badge badge-gold">${esc(p.quota_badge)}</span>
+              ${customTag}
+              ${timePill}
+            </div>
+            <span class="muted small">难度 ${esc(p.difficulty || '容易')}</span>
+          </div>
+          <div class="promo-title">${esc(p.title)}</div>
+          <p class="promo-summary">${esc(p.summary)}</p>
+          <div class="promo-steps"><strong>领取与接入路线：</strong>${esc(p.claim_steps)}</div>
+          ${cautionHTML}
+          <div class="promo-actions">${delBtn}${links.join('')}</div>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-watch-clipboard]').forEach((a) => {
+      a.addEventListener('click', () => {
+        state.watchingClipboardUntil = Date.now() + 5 * 60 * 1000;
+      });
+    });
+
+    grid.querySelectorAll('[data-promo-del]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-promo-del');
+        if (!id) return;
+        try {
+          const res = await api(`/api/radar/promos/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          state.promos = res.promos || [];
+          renderPromos();
+          soundFX.bump();
+          toast('已移除自定义情报卡片', 'gold', 'brick');
+        } catch (e) {
+          toast(`移除失败：${e.message}`, 'err', 'cross');
+        }
+      });
+    });
+
+    grid.querySelectorAll('[data-promo-onboard]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        soundFX.click();
+        const id = btn.getAttribute('data-promo-onboard');
+        const p = all.find((x) => x.id === id);
+        if (!p) return;
+        openPromoOnboardModal(p);
+      });
+    });
+  }
+
+  function openPromoOnboardModal(p) {
+    const isCN = !p.api_base_url || /\.(cn|antdigital\.com)/i.test(p.api_base_url) || ['ant-maas', 'bigmodel', 'siliconflow', 'modelscope'].includes((p.vendor || '').toLowerCase());
+    openProviderModal({
+      name: p.title,
+      vendor: p.vendor || 'custom',
+      format: 'openai',
+      base_url: p.api_base_url || '',
+      model: p.default_model || '',
+      tier: p.default_tier || 't2',
+      use_proxy: !isCN,
+      rpm_limit: 30,
+      rpd_limit: 500,
+      total_token_limit: p.total_token_limit || (p.budget_guard ? 20000000 : 0),
+      budget_guard: !!p.budget_guard,
+      expiry_boost: !!p.expiry_boost || !!p.expires_at,
+      expires_at: p.expires_at || '',
+      billing_warning: p.caution || '',
+      reset_tz: isCN ? 'Asia/Shanghai' : 'UTC',
+      max_concurrency: 2,
+      dial_timeout_ms: 5000,
+      context_window_k: 128,
+      tool_capable: true,
+      priority: p.expiry_boost ? 88 : 75,
+      enabled: true,
+    });
+  }
+
+  async function runPromoTextParse(saveToBoard) {
+    const rawText = ($('promoParserInput')?.value || '').trim();
+    if (!rawText) {
+      soundFX.bump();
+      toast('请先粘贴一段免费 Token 情报文案或链接', 'gold', 'sparkle');
+      return;
+    }
+    const useLLM = $('chkPromoParseUseLLM') ? $('chkPromoParseUseLLM').checked : true;
+    const btn = saveToBoard ? $('btnPromoParseSave') : $('btnPromoParsePreview');
+    const origHTML = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `${pxIcon('clock', 13)}<span>${useLLM ? 'AI 解析中…' : '正则解析中…'}</span>`;
+    }
+    soundFX.pipe();
+    try {
+      const res = await api('/api/radar/promos/parse', {
+        method: 'POST',
+        body: JSON.stringify({ raw_text: rawText, save: !!saveToBoard, use_llm: useLLM }),
+      });
+      const parsed = res.parsed || [];
+      const box = $('promoParserResultBox');
+      const statusEl = $('promoParserStatus');
+      const listEl = $('promoParserPreviewList');
+
+      if (box) box.classList.remove('hidden');
+      const engineBadge = res.method === 'llm'
+        ? `<span class="badge badge-green inline-ico-text">${pxIcon('sparkle', 12)}<span>AI 池内免费模型解析：${esc(res.model_used || 'auto')}</span></span>`
+        : `<span class="badge badge-blue inline-ico-text">${pxIcon('radar', 12)}<span>本地正则引擎解析${res.fallback_reason ? '（' + esc(res.fallback_reason) + '）' : ''}</span></span>`;
+
+      if (statusEl) {
+        statusEl.innerHTML = `${engineBadge} <span class="muted small">共拆解出 <strong>${parsed.length}</strong> 条结构化情报${res.saved > 0 ? ' · 已永久存入情报板' : ''}</span>`;
+      }
+
+      if (listEl) {
+        if (parsed.length === 0) {
+          listEl.innerHTML = '<div class="empty-state">未能拆解出有效条目，请补充平台名、额度或链接后重试。</div>';
+        } else {
+          listEl.innerHTML = parsed.map((p, idx) => {
+            const tags = [
+              `<span class="badge badge-gold">${esc(p.quota_badge || '免费额度')}</span>`,
+              p.budget_guard ? `<span class="badge badge-gold inline-ico-text">${pxIcon('gate', 11)}<span>防扣费锁</span></span>` : '',
+              p.expires_at ? `<span class="badge badge-orange inline-ico-text">${pxIcon('clock', 11)}<span>${p.expired ? '已过期' : '剩 ' + fmtDurationShort(p.remaining_sec)}</span></span>` : '',
+            ].filter(Boolean).join(' ');
+            const warn = p.caution ? `<div class="promo-caution">${pxIcon('gate', 12)}<span>${esc(p.caution)}</span></div>` : '';
+            const onboardBtn = p.api_base_url
+              ? `<button class="btn btn-gold btn-sm" type="button" data-parsed-onboard="${idx}">${pxIcon('bolt', 12)}<span>带预设锁一键入池</span></button>`
+              : `<button class="btn btn-ghost btn-sm" type="button" data-parsed-onboard="${idx}">${pxIcon('wrench', 12)}<span>手动补接口入池</span></button>`;
+            return `
+              <div class="promo-item is-custom">
+                <div class="promo-top"><div class="promo-title-wrap">${tags}</div><span class="muted small">${esc(p.vendor || 'custom')}</span></div>
+                <div class="promo-title">${esc(p.title)}</div>
+                <p class="promo-summary">${esc(p.summary)}</p>
+                ${p.api_base_url ? `<div class="muted small" style="font-family:var(--mono)">API: ${esc(p.api_base_url)}${p.default_model ? ' · ' + esc(p.default_model) : ''}</div>` : ''}
+                ${warn}
+                <div class="promo-actions">${onboardBtn}</div>
+              </div>
+            `;
+          }).join('');
+
+          listEl.querySelectorAll('[data-parsed-onboard]').forEach((ob) => {
+            ob.addEventListener('click', () => {
+              const idx = Number(ob.getAttribute('data-parsed-onboard'));
+              if (parsed[idx]) openPromoOnboardModal(parsed[idx]);
+            });
+          });
+        }
+      }
+
+      if (saveToBoard && res.promos) {
+        state.promos = res.promos;
+        renderPromos();
+        soundFX.stageClear();
+        fxEngine.spawnBurst(window.innerWidth * 0.5, 220, 24, 'coins');
+        toast(`拆解完成！已存入 ${res.saved} 条情报到羊毛雷达（点击卡片即可带防扣费锁入池）`, 'ok', 'star');
+      } else {
+        soundFX.coin();
+        toast(`解析预览完成：提取到 ${parsed.length} 条情报`, 'ok', 'sparkle');
+      }
+    } catch (e) {
+      soundFX.bump();
+      toast(`解析失败：${e.message}`, 'err', 'cross');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = origHTML;
+      }
+    }
+  }
+
+  async function refreshPromos() {
+    const btn = $('btnRefreshPromos');
+    const origHTML = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `${pxIcon('clock', 13)}<span>刷新中…</span>`;
+    }
+    try {
+      const res = await api('/api/radar/promos');
+      state.promos = res.promos || [];
+      renderPromos();
+      if (res.feed_error) {
+        toast(`远程情报源拉取异常（已回退内置精选）：${res.feed_error}`, 'gold', 'radar');
+      } else {
+        soundFX.coin();
+        toast(`免费 Token 情报板已刷新（共 ${state.promos.length} 条）`, 'ok', 'star');
+      }
+    } catch (e) {
+      soundFX.bump();
+      toast(`刷新情报失败：${e.message}`, 'err', 'cross');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = origHTML;
+      }
+    }
+  }
+
   function renderRadar() {
     const models = state.radarCache.models || [];
     const q = ($('orSearchInput').value || '').trim().toLowerCase();
@@ -2283,6 +2551,8 @@
     }
 
     // Curated templates
+    const allPill = $('tplRegionAllBtn');
+    if (allPill) allPill.textContent = `全部 (${state.templates.length})`;
     const tpls = state.templates.filter((t) => state.regionFilter === 'all' || t.region === state.regionFilter);
     $('templatesGrid').innerHTML = tpls.map((t) => {
       const regionTag = t.region === 'cn'
@@ -2301,6 +2571,12 @@
           pingPill = `<span class="tpl-ping-pill tpl-ping-fail" title="${esc(ping.error || '超时或不可达')}">不可达</span>`;
         }
       }
+      const guardTag = t.budget_guard
+        ? `<span class="badge badge-gold inline-ico-text" title="${esc(t.billing_warning || '内置一次性总预算防扣费锁')}">${pxIcon('gate', 11)}<span>防扣费锁</span></span>`
+        : '';
+      const warnStrip = t.billing_warning
+        ? `<div class="tpl-warn-strip">${pxIcon('gate', 12)}<span>${esc(t.billing_warning)}</span></div>`
+        : '';
       const signupBtn = t.signup_url
         ? `<a href="${esc(t.signup_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" data-watch-clipboard="${esc(t.key)}">直达领 Key ↗</a>`
         : '<span class="muted small">免 API Key 直连</span>';
@@ -2312,9 +2588,10 @@
               <span class="badge badge-gold">${esc(t.badge)}</span>
             </div>
             <p class="tpl-summary">${esc(t.summary)}</p>
+            ${warnStrip}
           </div>
           <div class="tpl-quota">
-            <div>${regionTag} <span class="badge badge-neutral">推荐 ${esc(t.default_tier.toUpperCase())}</span>${pingPill}</div>
+            <div>${regionTag} <span class="badge badge-neutral">推荐 ${esc(t.default_tier.toUpperCase())}</span> ${guardTag}${pingPill}</div>
             <div style="margin-top:6px">${esc(t.quota_hint)}</div>
           </div>
           <div class="tpl-actions">
@@ -2348,6 +2625,9 @@
           rpm_limit: t.rpm_limit,
           rpd_limit: t.rpd_limit,
           tpd_limit: t.tpd_limit,
+          total_token_limit: t.total_token_limit || 0,
+          budget_guard: !!t.budget_guard,
+          billing_warning: t.billing_warning || '',
           reset_tz: t.reset_tz,
           max_concurrency: t.max_concurrency,
           dial_timeout_ms: t.dial_timeout_ms,
@@ -2430,6 +2710,8 @@
           <span class="boss-stage running" data-stage="2">${pxIcon('clock', 12)} 2 工具召唤…</span>
           <span class="boss-arrow">→</span>
           <span class="boss-stage running" data-stage="3">${pxIcon('clock', 12)} 3 风控免疫…</span>
+          <span class="boss-arrow">→</span>
+          <span class="boss-stage running" data-stage="4">${pxIcon('clock', 12)} 4 防降智…</span>
         </div>
       `;
     }
@@ -2442,6 +2724,8 @@
           <span class="boss-stage" data-stage="2">${pxIcon('clock', 12)} 2 工具召唤</span>
           <span class="boss-arrow">→</span>
           <span class="boss-stage" data-stage="3">${pxIcon('clock', 12)} 3 风控免疫</span>
+          <span class="boss-arrow">→</span>
+          <span class="boss-stage" data-stage="4">${pxIcon('clock', 12)} 4 防降智</span>
         </div>
       `;
     }
@@ -2449,8 +2733,13 @@
     const s1 = pr.connectivity?.passed;
     const s2 = pr.tool_calling?.passed;
     const s3 = pr.security_tone?.passed;
-    const allClear = s1 && s2 && s3;
+    const hasS4 = !!pr.quality_check;
+    const s4 = hasS4 ? !!pr.quality_check.passed : null;
+    const allClear = s1 && s2 && s3 && (s4 !== false);
     const latText = pr.connectivity?.latency_ms ? ` ${pr.connectivity.latency_ms}ms` : '';
+    const s4Cls = !hasS4 ? '' : (s4 ? 'pass' : 'warn');
+    const s4Icon = !hasS4 ? 'clock' : (s4 ? 'check' : 'cross');
+    const s4Text = !hasS4 ? '4 防降智' : (s4 ? '4 防降智' : '4 疑似降智');
 
     return `
       <div class="boss-probe-track" data-boss-track="${esc(p.id)}">
@@ -2465,6 +2754,10 @@
         <span class="boss-stage ${s3 ? 'pass' : 'fail'}" data-stage="3" title="${esc(pr.security_tone?.detail || '')}">
           ${pxIcon(s3 ? 'check' : 'cross', 12)} 3 风控免疫
         </span>
+        <span class="boss-arrow">→</span>
+        <span class="boss-stage ${s4Cls}" data-stage="4" title="${esc(pr.quality_check?.detail || '点击 4 步体检验证是否被量化降智')}">
+          ${pxIcon(s4Icon, 12)} ${s4Text}
+        </span>
         ${allClear ? `<span class="stage-clear-badge inline-ico-text">${pxIcon('flag', 13)}<span>STAGE CLEAR!</span></span>` : ''}
       </div>
     `;
@@ -2474,13 +2767,56 @@
     const rt = p.runtime || {};
     const status = rt.health_status || 'healthy';
     const lampCls = `lamp-${status}`;
-    const statusLabel = { healthy: '健康', busy: '忙碌中', cooldown: '冷却熔断', exhausted: '日额耗尽', disabled: '已停用' }[status] || status;
+    const statusLabel = {
+      healthy: '健康',
+      busy: '忙碌中',
+      cooldown: '冷却熔断',
+      exhausted: '日额耗尽',
+      budget_capped: '总预算锁死',
+      expired: '活动已过期',
+      disabled: '已停用',
+    }[status] || status;
 
-    const allClear = !!(p.last_probe?.connectivity?.passed && p.last_probe?.tool_calling?.passed && p.last_probe?.security_tone?.passed);
+    const qc = p.last_probe?.quality_check;
+    const allClear = !!(p.last_probe?.connectivity?.passed && p.last_probe?.tool_calling?.passed && p.last_probe?.security_tone?.passed && (!qc || qc.passed));
     const rpdPct = p.rpd_limit > 0 ? Math.min(100, Math.round((p.daily_requests / p.rpd_limit) * 100)) : 0;
-    const cooldownBanner = p.cooldown_reason
-      ? `<div class="cooldown-banner">冷却提示：${esc(p.cooldown_reason)}</div>`
-      : (p.last_error ? `<div class="cooldown-banner">最近错误：${esc(p.last_error)}</div>` : '');
+    const cooldownBanner = status === 'expired'
+      ? `<div class="cooldown-banner">已自动下线：活动到期时间已过，防止过期后误扣费</div>`
+      : (p.cooldown_reason
+        ? `<div class="cooldown-banner">熔断/锁死提示：${esc(p.cooldown_reason)}</div>`
+        : (p.last_error ? `<div class="cooldown-banner">最近错误：${esc(p.last_error)}</div>` : ''));
+
+    let expiryBadge = '';
+    if (status === 'expired') {
+      expiryBadge = '<span class="badge badge-red">已过期锁死</span>';
+    } else if (p.expires_at && rt.expires_in_sec > 0) {
+      expiryBadge = `<span class="badge ${rt.expiring_soon ? 'badge-orange' : 'badge-blue'} inline-ico-text">${pxIcon('clock', 11)}<span>剩 ${fmtDurationShort(rt.expires_in_sec)}${p.expiry_boost && rt.expiring_soon ? ' · 冲刺中' : ''}</span></span>`;
+    }
+    const guardBadge = p.budget_guard
+      ? `<span class="badge ${status === 'budget_capped' ? 'badge-red' : 'badge-gold'} inline-ico-text">${pxIcon('gate', 11)}<span>${status === 'budget_capped' ? '预算已锁死' : '防扣费锁'}</span></span>`
+      : '';
+    const iqWarnBadge = (qc && !qc.passed)
+      ? `<span class="badge badge-orange" title="${esc(qc.detail || '')}">疑似降智</span>`
+      : '';
+
+    let budgetHTML = '';
+    if (p.total_token_limit > 0 || p.total_req_limit > 0) {
+      const pct = rt.budget_used_pct || 0;
+      const lbl = p.total_token_limit > 0
+        ? `总预算 ${fmtNum(p.total_tokens || 0)}/${fmtNum(p.total_token_limit)} tok`
+        : `总请求 ${fmtNum(p.total_requests || 0)}/${fmtNum(p.total_req_limit)}`;
+      budgetHTML = `
+        <div class="budget-mini-wrap">
+          <div class="progress-track">
+            <div class="progress-fill ${pct >= 85 ? 'warn' : 'gold'}" style="width:${Math.min(100, pct)}%"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between" class="muted small">
+            <span>${lbl}</span>
+            <span>${pct >= 100 ? '已锁死' : `${pct}% · 永不重置`}</span>
+          </div>
+        </div>
+      `;
+    }
 
     return `
       <div class="provider-card ${p.enabled ? '' : 'disabled'} ${allClear ? 'stage-clear-glow' : ''}" data-provider-card="${esc(p.id)}">
@@ -2491,6 +2827,9 @@
             <span class="badge ${p.is_paid ? 'badge-orange' : 'badge-green'}">${p.is_paid ? '付费保底' : '零成本'}</span>
             <span class="badge badge-neutral">${esc(p.format)}</span>
             <span class="badge ${p.tool_capable ? 'badge-blue' : 'badge-neutral'}">${p.tool_capable ? 'Tools OK' : '无 Tools'}</span>
+            ${guardBadge}
+            ${expiryBadge}
+            ${iqWarnBadge}
             ${p.max_concurrency > 0 ? `<span class="badge badge-neutral">并发≤${p.max_concurrency}</span>` : ''}
             ${p.use_proxy ? '<span class="badge badge-gold">代理</span>' : '<span class="badge badge-neutral">直连</span>'}
           </div>
@@ -2511,10 +2850,11 @@
             <span>日请求 ${p.daily_requests}/${p.rpd_limit || '∞'}</span>
             <span>${p.reset_tz === 'Asia/Shanghai' ? '北京时间' : 'UTC'} · ${fmtCountdown(rt.next_reset_in_sec)}</span>
           </div>
+          ${budgetHTML}
         </div>
 
         <div class="prov-actions">
-          <button class="btn btn-gold btn-sm" data-probe="${esc(p.id)}">${pxIcon('flag', 13)}<span>3步体检</span></button>
+          <button class="btn btn-gold btn-sm" data-probe="${esc(p.id)}">${pxIcon('flag', 13)}<span>4步体检</span></button>
           <button class="btn btn-ghost btn-sm" data-clone="${esc(p.id)}" title="复用该节点 API Key 快速添加同厂其他模型">${pxIcon('clone', 13)}<span>克隆 Key</span></button>
           <button class="btn btn-ghost btn-sm" data-reset="${esc(p.id)}">重置熔断</button>
           <button class="btn btn-ghost btn-sm" data-toggle="${esc(p.id)}">${p.enabled ? '停用' : '启用'}</button>
@@ -2551,9 +2891,10 @@
         { idx: 1, passed: !!pr.connectivity?.passed, label: `1 连通破关 ${pr.connectivity?.latency_ms || 0}ms`, failCls: 'fail', detail: pr.connectivity?.detail || '' },
         { idx: 2, passed: !!pr.tool_calling?.passed, label: '2 工具召唤', failCls: 'warn', detail: pr.tool_calling?.detail || '' },
         { idx: 3, passed: !!pr.security_tone?.passed, label: '3 风控免疫', failCls: 'fail', detail: pr.security_tone?.detail || '' },
+        { idx: 4, passed: !!pr.quality_check?.passed, label: pr.quality_check?.passed ? '4 防降智' : '4 疑似降智', failCls: 'warn', detail: pr.quality_check?.detail || '' },
       ];
 
-      // Sequential 3-stage Mario flag/star reveal animation
+      // Sequential 4-stage Mario flag/star reveal animation
       const liveTrack = document.querySelector(`[data-boss-track="${CSS.escape(id)}"]`);
       for (const st of stages) {
         if (liveTrack) {
@@ -2566,18 +2907,19 @@
         }
         if (st.passed) soundFX.coin();
         else soundFX.bump();
-        await sleep(220);
+        await sleep(200);
       }
 
-      const all3 = stages.every((s) => s.passed);
-      if (all3) {
+      const all4 = stages.every((s) => s.passed);
+      if (all4) {
         soundFX.stageClear();
         bumpCombo(1);
         const rect = btn.getBoundingClientRect();
         fxEngine.spawnBurst(rect.left + rect.width / 2, rect.top, 32, 'clear');
-        toast(`STAGE CLEAR! 三步体检全通关（延迟 ${pr.connectivity.latency_ms}ms）`, 'ok', 'flag');
+        toast(`STAGE CLEAR! 四步体检全通关（含防降智校验 · 延迟 ${pr.connectivity.latency_ms}ms）`, 'ok', 'flag');
       } else if (pr.overall_ok) {
-        toast(`体检通过！延迟 ${pr.connectivity.latency_ms}ms · Tool Call: ${pr.tool_calling.passed ? '支持' : '不支持'}`, 'ok', 'check');
+        const iqNote = pr.quality_check && !pr.quality_check.passed ? ' · 疑似量化降智' : '';
+        toast(`体检通过！延迟 ${pr.connectivity.latency_ms}ms · Tool Call: ${pr.tool_calling.passed ? '支持' : '不支持'}${iqNote}`, 'ok', 'check');
       } else {
         toast(`体检完成但有异常：${pr.connectivity.passed ? pr.security_tone.detail : pr.connectivity.detail}`, 'err', 'cross');
       }
@@ -2667,6 +3009,13 @@
       }
     }
 
+    const warnBanner = $('pfBillingWarnBanner');
+    if (warnBanner) {
+      const warnMsg = initial.billing_warning || (initial.budget_guard ? '已开启一次性防扣费硬锁：累计用量达到封顶或上游提示欠费时立即锁死，防止归零倒扣费。' : '');
+      warnBanner.classList.toggle('hidden', !warnMsg);
+      if (warnMsg) $('pfBillingWarnText').textContent = warnMsg;
+    }
+
     $('pfName').value = initial.name || '';
     $('pfVendor').value = initial.vendor || '';
     $('pfFormat').value = initial.format || 'openai';
@@ -2682,6 +3031,11 @@
     $('pfRPM').value = initial.rpm_limit ?? 20;
     $('pfRPD').value = initial.rpd_limit ?? 200;
     $('pfTPD').value = initial.tpd_limit ?? 0;
+    $('pfTotalTokenLimit').value = initial.total_token_limit ?? 0;
+    $('pfTotalReqLimit').value = initial.total_req_limit ?? 0;
+    $('pfExpiresAt').value = toDateTimeLocalValue(initial.expires_at);
+    $('pfBudgetGuard').checked = !!initial.budget_guard;
+    $('pfExpiryBoost').checked = initial.expiry_boost ?? !!initial.expires_at;
     $('pfConc').value = initial.max_concurrency ?? 2;
     $('pfPriority').value = initial.priority ?? 60;
     $('pfTZ').value = initial.reset_tz || 'UTC';
@@ -2710,6 +3064,11 @@
       rpm_limit: src.rpm_limit,
       rpd_limit: src.rpd_limit,
       tpd_limit: src.tpd_limit,
+      total_token_limit: src.total_token_limit,
+      total_req_limit: src.total_req_limit,
+      expires_at: src.expires_at,
+      expiry_boost: src.expiry_boost,
+      budget_guard: src.budget_guard,
       reset_tz: src.reset_tz,
       max_concurrency: src.max_concurrency,
       dial_timeout_ms: src.dial_timeout_ms,
@@ -2833,6 +3192,10 @@
       rpm_limit: Number($('pfRPM').value) || 0,
       rpd_limit: Number($('pfRPD').value) || 0,
       tpd_limit: Number($('pfTPD').value) || 0,
+      total_token_limit: Number($('pfTotalTokenLimit').value) || 0,
+      total_req_limit: Number($('pfTotalReqLimit').value) || 0,
+      budget_guard: $('pfBudgetGuard').checked,
+      expiry_boost: $('pfExpiryBoost').checked,
       max_concurrency: Number($('pfConc').value) || 0,
       priority: Number($('pfPriority').value) || 50,
       reset_tz: $('pfTZ').value,
@@ -2844,6 +3207,13 @@
       use_proxy: $('pfUseProxy').checked,
       is_paid: $('pfIsPaid').checked,
     };
+    const expVal = ($('pfExpiresAt')?.value || '').trim();
+    if (expVal) {
+      const expDate = new Date(expVal);
+      payload.expires_at = Number.isNaN(expDate.getTime()) ? expVal : expDate.toISOString();
+    } else if (id) {
+      payload.expires_at = null;
+    }
     const keyVal = $('pfAPIKey').value.trim();
     if (keyVal !== '') {
       payload.api_key = keyVal;
@@ -2873,7 +3243,7 @@
       } else {
         await api('/api/providers', { method: 'POST', body: JSON.stringify(payload) });
         soundFX.powerup();
-        toast('新模型节点已入池！建议顺手点一下「3步体检」', 'ok', 'mushroom');
+        toast('新模型节点已入池！建议顺手点一下「4步体检」', 'ok', 'mushroom');
       }
       $('providerModal').classList.add('hidden');
       await loadAll(true);
@@ -2938,6 +3308,7 @@
       ? `已保存 Key：${state.settings.openrouter_key_preview}（留空保持不变）`
       : '尚未配置 OpenRouter API Key';
     $('stFX').value = state.settings.fx_rate_cny || 7.25;
+    if ($('stPromoFeedURL')) $('stPromoFeedURL').value = state.settings.promo_feed_url || '';
     $('stStrictZero').checked = !!state.settings.strict_zero_cost;
     $('stAutoStart').checked = !!state.autoStartEnabled;
     $('settingsModal').classList.remove('hidden');
@@ -2953,6 +3324,7 @@
     const payload = {
       global_proxy_url: $('stProxy').value.trim(),
       fx_rate_cny: Number($('stFX').value) || 7.25,
+      promo_feed_url: ($('stPromoFeedURL')?.value || '').trim(),
       strict_zero_cost: $('stStrictZero').checked,
     };
     const orKey = $('stORKey').value.trim();
@@ -3765,6 +4137,28 @@ curl ${baseV1}/messages \\
 
     $('orSearchInput').addEventListener('input', renderRadar);
     $('orToolOnlyCheck').addEventListener('change', renderRadar);
+    $('btnRefreshPromos')?.addEventListener('click', refreshPromos);
+    $('btnTogglePromoParser')?.addEventListener('click', () => {
+      soundFX.pipe();
+      const drawer = $('promoParserDrawer');
+      if (drawer) {
+        drawer.classList.toggle('hidden');
+        if (!drawer.classList.contains('hidden')) $('promoParserInput')?.focus();
+      }
+    });
+    $('btnClosePromoParser')?.addEventListener('click', () => $('promoParserDrawer')?.classList.add('hidden'));
+    $('btnPromoFillSample')?.addEventListener('click', () => {
+      soundFX.click();
+      if ($('promoParserInput')) {
+        $('promoParserInput').value = `1. 某云新用户送 3000 积分（TokenPlan 预付费），API 地址 https://maas-api.antdigital.com/v1 支持 Ling-3.2-flash / DeepSeek-R1。注意：积分归零后会继续扣费，务必加防扣费锁！\n\n2. 某平台周末限免 1 亿 GLM-5.4 Token，12月28日 09:00 过期作废，先用完不浪费。`;
+      }
+    });
+    $('btnPromoParsePreview')?.addEventListener('click', () => runPromoTextParse(false));
+    $('btnPromoParseSave')?.addEventListener('click', () => runPromoTextParse(true));
+    $('chkHideExpiredPromos')?.addEventListener('change', (e) => {
+      state.hideExpiredPromos = !!e.target.checked;
+      renderPromos();
+    });
     $('templateRegionFilters').querySelectorAll('.pill').forEach((pill) => {
       pill.addEventListener('click', () => {
         soundFX.click();

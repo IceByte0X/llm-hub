@@ -241,12 +241,20 @@ func cloneProvider(p *Provider) *Provider {
 		t := *p.CooldownUntil
 		cp.CooldownUntil = &t
 	}
+	if p.ExpiresAt != nil {
+		t := *p.ExpiresAt
+		cp.ExpiresAt = &t
+	}
 	if p.LastUsedAt != nil {
 		t := *p.LastUsedAt
 		cp.LastUsedAt = &t
 	}
 	if p.LastProbe != nil {
 		pr := *p.LastProbe
+		if p.LastProbe.QualityCheck != nil {
+			qc := *p.LastProbe.QualityCheck
+			pr.QualityCheck = &qc
+		}
 		cp.LastProbe = &pr
 	}
 	return &cp
@@ -427,7 +435,9 @@ func (s *Store) DeleteProvider(id string) error {
 }
 
 // ResetProvider clears circuit breaker, cooldown, and error state for a provider.
-func (s *Store) ResetProvider(id string, resetDaily bool) (*Provider, error) {
+// Pass resetDaily=true to zero daily counters; pass optional resetTotal=true to also zero lifetime counters.
+func (s *Store) ResetProvider(id string, resetDaily bool, resetTotal ...bool) (*Provider, error) {
+	zeroTotal := len(resetTotal) > 0 && resetTotal[0]
 	return s.UpdateProvider(id, func(p *Provider) {
 		p.ConsecutiveFailures = 0
 		p.CooldownUntil = nil
@@ -438,6 +448,10 @@ func (s *Store) ResetProvider(id string, resetDaily bool) (*Provider, error) {
 			p.DailyPromptTokens = 0
 			p.DailyCompTokens = 0
 			p.DailyTokens = 0
+		}
+		if zeroTotal {
+			p.TotalRequests = 0
+			p.TotalTokens = 0
 		}
 	})
 }
@@ -463,6 +477,17 @@ func (s *Store) RecordSuccess(providerID string, latencyMS int64, promptTokens, 
 			t := now
 			p.LastUsedAt = &t
 
+			// If lifetime budget cap is reached, hard-lock immediately (never resets at midnight).
+			if (p.TotalTokenLimit > 0 && p.TotalTokens >= p.TotalTokenLimit) ||
+				(p.TotalReqLimit > 0 && p.TotalRequests >= p.TotalReqLimit) {
+				if p.TotalTokenLimit > 0 && p.TotalTokens >= p.TotalTokenLimit {
+					p.CooldownReason = fmt.Sprintf("总预算防扣费锁触发：累计 Token 已达上限 (%d/%d)，已停用转发以防归零扣费", p.TotalTokens, p.TotalTokenLimit)
+				} else {
+					p.CooldownReason = fmt.Sprintf("总预算防扣费锁触发：累计请求已达上限 (%d/%d)，已停用转发以防归零扣费", p.TotalRequests, p.TotalReqLimit)
+				}
+				return s.saveLocked()
+			}
+
 			// If RPD or TPD limit is now reached, automatically cooldown until next midnight in reset_tz.
 			if (p.RPDLimit > 0 && p.DailyRequests >= p.RPDLimit) ||
 				(p.TPDLimit > 0 && p.DailyTokens >= p.TPDLimit) {
@@ -484,10 +509,11 @@ func (s *Store) RecordSuccess(providerID string, latencyMS int64, promptTokens, 
 type FailureClass int
 
 const (
-	FailureSoft          FailureClass = iota // 429 transient, 5xx, timeout -> trip after 2 failures
-	FailureImmediate                         // conn refused, 401, 402, 403, 404 -> trip on 1st failure
-	FailureDailyQuota                        // daily quota / credit exhaustion -> cooldown until next midnight in reset_tz
-	FailureContentPolicy                     // content filter (e.g. TeleAI 20001) -> do NOT trip breaker
+	FailureSoft            FailureClass = iota // 429 transient, 5xx, timeout -> trip after 2 failures
+	FailureImmediate                           // conn refused, 401, 402, 403, 404 -> trip on 1st failure
+	FailureDailyQuota                          // daily quota / credit exhaustion -> cooldown until next midnight in reset_tz
+	FailureContentPolicy                       // content filter -> do NOT trip breaker
+	FailureBudgetExhausted                     // prepaid credits/balance exhausted -> hard lock when BudgetGuard is active
 )
 
 // RecordFailure records an upstream failure according to the breaker policy.
@@ -505,6 +531,17 @@ func (s *Store) RecordFailure(providerID string, class FailureClass, errMsg stri
 			switch class {
 			case FailureContentPolicy:
 				// Do not trip the circuit breaker on content policy rejections.
+			case FailureBudgetExhausted:
+				p.ConsecutiveFailures++
+				if p.BudgetGuard {
+					lockUntil := now.Add(365 * 24 * time.Hour)
+					p.CooldownUntil = &lockUntil
+					p.CooldownReason = "防扣费硬锁已触发：上游提示积分/余额耗尽，已锁定转发防止倒扣费（更换 Key 后点重置熔断解锁）"
+				} else {
+					cd := now.Add(2 * time.Hour)
+					p.CooldownUntil = &cd
+					p.CooldownReason = "上游余额/积分耗尽，已冷却 2 小时: " + truncateStr(errMsg, 72)
+				}
 			case FailureDailyQuota:
 				p.ConsecutiveFailures++
 				nextMid := NextMidnightInTZ(now, p.ResetTZ)
@@ -852,6 +889,9 @@ func (s *Store) ImportConfig(backup ConfigBackup, mode string) (ConfigImportResu
 		if backup.Settings.FXRateCNY > 0 {
 			s.state.Settings.FXRateCNY = backup.Settings.FXRateCNY
 		}
+		if strings.TrimSpace(backup.Settings.PromoFeedURL) != "" {
+			s.state.Settings.PromoFeedURL = strings.TrimSpace(backup.Settings.PromoFeedURL)
+		}
 		res.SettingsUpdated = true
 	}
 
@@ -980,6 +1020,70 @@ func (s *Store) ImportConfig(backup ConfigBackup, mode string) (ConfigImportResu
 	}
 
 	return res, s.saveLocked()
+}
+
+// ListCustomPromos returns user-saved / AI-parsed promo cards (newest first).
+func (s *Store) ListCustomPromos() []PromoDrop {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]PromoDrop, len(s.state.CustomPromos))
+	copy(out, s.state.CustomPromos)
+	return out
+}
+
+// SaveCustomPromos upserts one or more custom promo drops at the front of the board.
+func (s *Store) SaveCustomPromos(items []PromoDrop) ([]PromoDrop, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.nowFunc()
+	existingIdx := make(map[string]int, len(s.state.CustomPromos))
+	for i, p := range s.state.CustomPromos {
+		existingIdx[p.ID] = i
+	}
+	var added []PromoDrop
+	for _, item := range items {
+		item.Title = strings.TrimSpace(item.Title)
+		if item.Title == "" {
+			continue
+		}
+		item.IsCustom = true
+		if strings.TrimSpace(item.ID) == "" {
+			item.ID = NewID("promo")
+		}
+		if strings.TrimSpace(item.PublishedAt) == "" {
+			item.PublishedAt = now.In(LoadLocation(TZShanghai)).Format("2006-01-02")
+		}
+		if idx, ok := existingIdx[item.ID]; ok {
+			s.state.CustomPromos[idx] = item
+		} else {
+			added = append(added, item)
+		}
+	}
+	if len(added) > 0 {
+		s.state.CustomPromos = append(added, s.state.CustomPromos...)
+		if len(s.state.CustomPromos) > 40 {
+			s.state.CustomPromos = s.state.CustomPromos[:40]
+		}
+	}
+	if err := s.saveLocked(); err != nil {
+		return nil, err
+	}
+	out := make([]PromoDrop, len(s.state.CustomPromos))
+	copy(out, s.state.CustomPromos)
+	return out, nil
+}
+
+// DeleteCustomPromo removes a custom promo drop by ID.
+func (s *Store) DeleteCustomPromo(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i, p := range s.state.CustomPromos {
+		if p.ID == id {
+			s.state.CustomPromos = append(s.state.CustomPromos[:i], s.state.CustomPromos[i+1:]...)
+			return s.saveLocked()
+		}
+	}
+	return ErrNotFound
 }
 
 func truncateStr(s string, max int) string {

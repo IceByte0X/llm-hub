@@ -74,6 +74,8 @@ func outcomeFromFailure(status int, cls store.FailureClass) string {
 	switch {
 	case cls == store.FailureContentPolicy:
 		return "content_policy"
+	case cls == store.FailureBudgetExhausted:
+		return "budget_exhausted"
 	case cls == store.FailureDailyQuota:
 		return "quota_exhausted"
 	case status == http.StatusTooManyRequests:
@@ -228,6 +230,22 @@ func ClassifyFailure(statusCode int, body string, err error) store.FailureClass 
 		strings.Contains(lower, "safety_settings") ||
 		strings.Contains(lower, "prohibited_content") {
 		return store.FailureContentPolicy
+	}
+
+	// Prepaid credit / balance exhaustion (e.g. Ant MaaS / domestic TokenPlan / balance empty)
+	if statusCode == http.StatusPaymentRequired || statusCode == http.StatusForbidden || statusCode == http.StatusTooManyRequests || statusCode == http.StatusBadRequest {
+		if strings.Contains(lower, "insufficient_balance") ||
+			strings.Contains(lower, "balance is not enough") ||
+			strings.Contains(lower, "account balance") ||
+			strings.Contains(lower, "arrearage") ||
+			strings.Contains(lower, "credit_exhausted") ||
+			strings.Contains(lower, "余额不足") ||
+			strings.Contains(lower, "积分不足") ||
+			strings.Contains(lower, "欠费") ||
+			strings.Contains(lower, "额度已用完") ||
+			strings.Contains(lower, "token_plan") && strings.Contains(lower, "exhaust") {
+			return store.FailureBudgetExhausted
+		}
 	}
 
 	// Daily quota / credit exhaustion -> midnight cooldown in reset_tz

@@ -1228,6 +1228,73 @@
           </div>
         </div>
 
+        <!-- DAILY FREE-TOKEN INTEL BOARD (PROMO DROPS & SAFETY ALERTS) -->
+        <div class="card promo-intel-card" id="promoIntelCard">
+          <div class="card-head-row">
+            <div>
+              <h3>
+                <svg class="px-ico" width="17" height="17"><use href="#px-star"/></svg>
+                <span>免费 Token 情报板 · 羊毛雷达</span>
+                <span class="badge badge-gold" id="promoCountBadge">4 条情报</span>
+              </h3>
+              <div class="muted small" id="promoMetaText">精选限时免费额度、防扣费锁预设与降智避坑提醒（可在「设置」订阅自定义 JSON 情报源）</div>
+            </div>
+            <div class="filter-group">
+              <button class="btn btn-gold btn-sm sweep-shine" id="btnTogglePromoParser" type="button">
+                <svg class="px-ico" width="13" height="13"><use href="#px-sparkle"/></svg>
+                <span>粘贴羊毛情报 · AI 一键解析</span>
+              </button>
+              <label class="checkbox-pill">
+                <input type="checkbox" id="chkHideExpiredPromos" />
+                <span>隐藏已过期</span>
+              </label>
+              <button class="btn btn-ghost btn-sm" id="btnRefreshPromos" type="button">
+                <svg class="px-ico" width="13" height="13"><use href="#px-radar"/></svg>
+                <span>刷新情报</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- LIVE AI PROMO INTEL SELF-PARSER DRAWER -->
+          <div id="promoParserDrawer" class="promo-parser-drawer hidden">
+            <div class="promo-parser-head">
+              <div>
+                <strong>
+                  <svg class="px-ico" width="14" height="14"><use href="#px-bolt"/></svg>
+                  <span>活体羊毛情报拆解器（优先调用池内免费模型 · 自动正则兜底）</span>
+                </strong>
+                <div class="muted small">把抖音 / 小红书 / 群聊里的免费 Token 日报整段粘进来，自动提取平台、Base URL、到期时间、绑卡/归零扣费风险，生成带防扣费锁的一键入池卡。</div>
+              </div>
+              <div class="promo-parser-head-actions">
+                <button class="btn btn-ghost btn-sm" id="btnPromoFillSample" type="button">填入示例文案</button>
+                <button class="icon-btn" id="btnClosePromoParser" type="button" title="收起解析器">
+                  <svg class="px-ico" width="13" height="13"><use href="#px-cross"/></svg>
+                </button>
+              </div>
+            </div>
+            <textarea id="promoParserInput" class="input textarea" rows="4" placeholder="粘贴任意免费 Token 情报文案、活动公告或链接（支持一次粘多条，用空行或 1. / 2. 分隔）…"></textarea>
+            <div class="promo-parser-bar">
+              <label class="checkbox-pill">
+                <input type="checkbox" id="chkPromoParseUseLLM" checked />
+                <span>优先用池内免费模型 AI 拆解</span>
+              </label>
+              <div class="promo-parser-btns">
+                <button class="btn btn-ghost btn-sm" id="btnPromoParsePreview" type="button">仅解析预览</button>
+                <button class="btn btn-gold btn-sm sweep-shine" id="btnPromoParseSave" type="button">
+                  <svg class="px-ico" width="13" height="13"><use href="#px-sparkle"/></svg>
+                  <span>一键解析并存入情报板</span>
+                </button>
+              </div>
+            </div>
+            <div id="promoParserResultBox" class="promo-parser-result hidden">
+              <div id="promoParserStatus" class="promo-parser-status"></div>
+              <div id="promoParserPreviewList" class="promo-grid"></div>
+            </div>
+          </div>
+
+          <div id="promoIntelGrid" class="promo-grid"></div>
+        </div>
+
         <div class="card radar-toolbar">
           <div class="radar-toolbar-left">
             <h2>
@@ -1283,7 +1350,7 @@
             <span>精选全球 &amp; 国内免费厂商模板</span>
           </h2>
           <div class="pill-filters" id="templateRegionFilters">
-            <button class="pill active" data-region="all">全部 (10)</button>
+            <button class="pill active" data-region="all" id="tplRegionAllBtn">全部 (11)</button>
             <button class="pill" data-region="global">海外高额免费</button>
             <button class="pill" data-region="cn">国内免代理直连</button>
             <button class="pill" data-region="local">本地 / 局域网算力</button>
@@ -1300,7 +1367,7 @@
               <svg class="px-ico" width="18" height="18"><use href="#px-mushroom"/></svg>
               <span>模型池管理（按 T1 / T2 / T3 分组）</span>
             </h2>
-            <p class="muted">支持 3 步闯关体检（1 连通破关 → 2 工具召唤 → 3 风控免疫）、并发保护、熔断重置与单节点编辑。</p>
+            <p class="muted">支持 4 步闯关体检（1 连通破关 → 2 工具召唤 → 3 风控免疫 → 4 防降智校验）、一次性防扣费总预算锁与临期优先冲刺。</p>
           </div>
           <div class="pool-toolbar-actions">
             <button class="btn btn-ghost" id="btnPoolMagicPaste" type="button">
@@ -1570,6 +1637,10 @@
           <svg class="px-ico" width="15" height="15"><use href="#px-clone"/></svg>
           <span id="pfCloneBannerText">正在复用源节点的 API Key（服务端安全继承，不向浏览器泄露明文）</span>
         </div>
+        <div id="pfBillingWarnBanner" class="billing-warn-banner hidden">
+          <svg class="px-ico" width="15" height="15"><use href="#px-gate"/></svg>
+          <span id="pfBillingWarnText">防扣费提醒：已开启一次性总预算硬锁，达上限后自动停止转发，防止赠送积分归零后倒扣费。</span>
+        </div>
         <div class="form-grid-2">
           <div class="form-row">
             <label>显示名称 *</label>
@@ -1663,6 +1734,30 @@
             <input type="number" id="pfTPD" class="input" min="0" value="0" />
           </div>
         </div>
+        <div class="budget-guard-box">
+          <div class="budget-guard-head">
+            <svg class="px-ico" width="14" height="14"><use href="#px-gate"/></svg>
+            <span>一次性防扣费预算锁 &amp; 限时活动到期（不跨日重置）</span>
+          </div>
+          <div class="form-grid-3">
+            <div class="form-row">
+              <label>总 Token 封顶 (0=不限)</label>
+              <input type="number" id="pfTotalTokenLimit" class="input" min="0" step="100000" value="0" placeholder="例如 20000000" />
+            </div>
+            <div class="form-row">
+              <label>总请求封顶 (0=不限)</label>
+              <input type="number" id="pfTotalReqLimit" class="input" min="0" value="0" placeholder="0" />
+            </div>
+            <div class="form-row">
+              <label>活动到期时间 (北京时间)</label>
+              <input type="datetime-local" id="pfExpiresAt" class="input" />
+            </div>
+          </div>
+          <div class="checkbox-row" style="margin-top:4px">
+            <label class="checkbox-pill"><input type="checkbox" id="pfBudgetGuard" /><span>归零防扣费硬锁（达限/欠费即永久锁死）</span></label>
+            <label class="checkbox-pill"><input type="checkbox" id="pfExpiryBoost" /><span>临期优先冲刺（距到期 ≤ 72h 自动优先消耗）</span></label>
+          </div>
+        </div>
         <div class="form-row">
           <label>节点独立代理（留空则遵循全局代理）</label>
           <input type="text" id="pfProxyURL" class="input" placeholder="http://127.0.0.1:7890" />
@@ -1712,6 +1807,10 @@
         <div class="form-row">
           <label>美元换算人民币汇率（用于省钱金库估算）</label>
           <input type="number" step="0.01" id="stFX" class="input" value="7.25" />
+        </div>
+        <div class="form-row">
+          <label>免费 Token 情报源 JSON URL（可选 · 留空使用内置精选情报）</label>
+          <input type="text" id="stPromoFeedURL" class="input" placeholder="https://example.com/free-token-promos.json" />
         </div>
         <div class="checkbox-row">
           <label class="checkbox-pill">

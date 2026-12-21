@@ -26,7 +26,7 @@ import (
 	"llm-hub/web"
 )
 
-const Version = "1.1.0"
+const Version = "1.2.0"
 
 // Server exposes both OpenAI/Anthropic LLM gateway routes and management/UI routes.
 type Server struct {
@@ -184,6 +184,9 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("/api/providers/probe-all", s.handleProbeAll)
 	s.mux.HandleFunc("/api/providers/", s.handleProviderItem)
 	s.mux.HandleFunc("/api/radar/templates", s.handleRadarTemplates)
+	s.mux.HandleFunc("/api/radar/promos/parse", s.handleRadarPromosParse)
+	s.mux.HandleFunc("/api/radar/promos/", s.handleRadarPromoItem)
+	s.mux.HandleFunc("/api/radar/promos", s.handleRadarPromos)
 	s.mux.HandleFunc("/api/radar/ping", s.handleRadarPing)
 	s.mux.HandleFunc("/api/radar/refresh", s.handleRadarRefresh)
 	s.mux.HandleFunc("/api/radar/openrouter/sync", s.handleRadarOpenRouterSync)
@@ -480,9 +483,10 @@ func (s *Server) handleProviderItem(w http.ResponseWriter, r *http.Request) {
 			}
 			var body struct {
 				ResetDaily bool `json:"reset_daily"`
+				ResetTotal bool `json:"reset_total"`
 			}
 			_ = json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body)
-			updated, err := s.store.ResetProvider(id, body.ResetDaily)
+			updated, err := s.store.ResetProvider(id, body.ResetDaily, body.ResetTotal)
 			if err != nil {
 				writeJSONError(w, http.StatusNotFound, "未找到该模型节点")
 				return
@@ -588,6 +592,26 @@ func applyProviderPatch(p *store.Provider, patch map[string]json.RawMessage) {
 	setInt("rpm_limit", &p.RPMLimit)
 	setInt("rpd_limit", &p.RPDLimit)
 	setInt64("tpd_limit", &p.TPDLimit)
+	setInt64("total_token_limit", &p.TotalTokenLimit)
+	setInt64("total_req_limit", &p.TotalReqLimit)
+	setBool("expiry_boost", &p.ExpiryBoost)
+	setBool("budget_guard", &p.BudgetGuard)
+	if raw, ok := patch["expires_at"]; ok {
+		trimmed := strings.TrimSpace(string(raw))
+		if trimmed == "null" || trimmed == `""` {
+			p.ExpiresAt = nil
+		} else {
+			var s string
+			if json.Unmarshal(raw, &s) == nil {
+				s = strings.TrimSpace(s)
+				if s == "" {
+					p.ExpiresAt = nil
+				} else if parsed, ok := parseFlexibleTime(s); ok {
+					p.ExpiresAt = &parsed
+				}
+			}
+		}
+	}
 	setStr("reset_tz", &p.ResetTZ)
 	setInt("max_concurrency", &p.MaxConcurrency)
 	setInt("dial_timeout_ms", &p.DialTimeoutMS)
@@ -597,14 +621,307 @@ func applyProviderPatch(p *store.Provider, patch map[string]json.RawMessage) {
 	setStr("notes", &p.Notes)
 }
 
+func parseFlexibleTime(raw string) (time.Time, bool) {
+	if t, err := time.Parse(time.RFC3339, raw); err == nil {
+		return t, true
+	}
+	loc := store.LoadLocation(store.TZShanghai)
+	for _, layout := range []string{"2006-01-02T15:04:05", "2006-01-02T15:04", "2006-01-02 15:04:05", "2006-01-02 15:04"} {
+		if t, err := time.ParseInLocation(layout, raw, loc); err == nil {
+			return t, true
+		}
+	}
+	return time.Time{}, false
+}
+
+func (s *Server) combinedPromos(ctx context.Context, includeRemote bool) ([]radar.PromoDrop, string) {
+	custom := s.store.ListCustomPromos()
+	base := radar.CuratedPromoDrops()
+	feedErr := ""
+	if includeRemote {
+		settings := s.store.GetSettings()
+		if strings.TrimSpace(settings.PromoFeedURL) != "" {
+			fetched, err := radar.FetchPromoFeed(ctx, settings.PromoFeedURL, settings.GlobalProxyURL)
+			if err != nil {
+				feedErr = err.Error()
+			} else {
+				base = fetched
+			}
+		}
+	}
+	merged := make([]radar.PromoDrop, 0, len(custom)+len(base))
+	seen := make(map[string]bool, len(custom)+len(base))
+	for _, c := range custom {
+		c.IsCustom = true
+		if c.ID != "" && !seen[c.ID] {
+			seen[c.ID] = true
+			merged = append(merged, c)
+		}
+	}
+	for _, b := range base {
+		if !seen[b.ID] {
+			seen[b.ID] = true
+			merged = append(merged, b)
+		}
+	}
+	return merged, feedErr
+}
+
 func (s *Server) handleRadarTemplates(w http.ResponseWriter, r *http.Request) {
 	cache := s.store.GetRadarCache()
 	settings := s.store.GetSettings()
+	now := s.store.Now()
+	drops, _ := s.combinedPromos(r.Context(), false)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"templates":          radar.CuratedTemplates(),
+		"promos":             radar.EvaluatePromos(drops, now),
+		"promo_feed_url":     settings.PromoFeedURL,
 		"openrouter_free":    cache,
 		"openrouter_key_set": strings.TrimSpace(settings.OpenRouterAPIKey) != "",
 	})
+}
+
+func (s *Server) handleRadarPromos(w http.ResponseWriter, r *http.Request) {
+	settings := s.store.GetSettings()
+	now := s.store.Now()
+	switch r.Method {
+	case http.MethodGet:
+		drops, feedErr := s.combinedPromos(r.Context(), true)
+		writeJSON(w, http.StatusOK, map[string]any{
+			"promos":         radar.EvaluatePromos(drops, now),
+			"promo_feed_url": settings.PromoFeedURL,
+			"feed_error":     feedErr,
+		})
+	case http.MethodPost:
+		var req struct {
+			Promo  *store.PromoDrop  `json:"promo"`
+			Promos []store.PromoDrop `json:"promos"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 512*1024)).Decode(&req); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "无效的 JSON 请求体")
+			return
+		}
+		items := req.Promos
+		if req.Promo != nil {
+			items = append(items, *req.Promo)
+		}
+		if len(items) == 0 {
+			writeJSONError(w, http.StatusBadRequest, "未提供有效情报条目")
+			return
+		}
+		if _, err := s.store.SaveCustomPromos(items); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		drops, _ := s.combinedPromos(r.Context(), false)
+		s.broker.Publish("radar_updated", map[string]any{"action": "promo_saved", "count": len(items)})
+		writeJSON(w, http.StatusCreated, map[string]any{
+			"saved":  len(items),
+			"promos": radar.EvaluatePromos(drops, now),
+		})
+	default:
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+	}
+}
+
+func (s *Server) handleRadarPromoItem(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	id := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/radar/promos/"), "/")
+	if id == "" {
+		writeJSONError(w, http.StatusBadRequest, "missing promo id")
+		return
+	}
+	if err := s.store.DeleteCustomPromo(id); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			writeJSONError(w, http.StatusNotFound, "未找到该自定义情报")
+			return
+		}
+		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	drops, _ := s.combinedPromos(r.Context(), false)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"deleted": id,
+		"promos":  radar.EvaluatePromos(drops, s.store.Now()),
+	})
+}
+
+func (s *Server) handleRadarPromosParse(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	var req struct {
+		RawText string `json:"raw_text"`
+		Save    bool   `json:"save"`
+		UseLLM  *bool  `json:"use_llm"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 512*1024)).Decode(&req); err != nil {
+		writeJSONError(w, http.StatusBadRequest, "无效的 JSON 请求体")
+		return
+	}
+	raw := strings.TrimSpace(req.RawText)
+	if raw == "" {
+		writeJSONError(w, http.StatusBadRequest, "请先粘贴免费 Token 情报文案或链接")
+		return
+	}
+
+	useLLM := true
+	if req.UseLLM != nil {
+		useLLM = *req.UseLLM
+	}
+
+	var llmFn radar.PromoLLMFunc
+	if useLLM {
+		llmFn = s.callPoolModelForPromoParse
+	}
+
+	res := radar.ParsePromoText(r.Context(), raw, s.store.Now(), llmFn)
+	savedCount := 0
+	if req.Save && len(res.Promos) > 0 {
+		toSave := make([]store.PromoDrop, 0, len(res.Promos))
+		for _, v := range res.Promos {
+			toSave = append(toSave, v.PromoDrop)
+		}
+		if _, err := s.store.SaveCustomPromos(toSave); err == nil {
+			savedCount = len(toSave)
+			s.broker.Publish("radar_updated", map[string]any{"action": "promo_parsed", "saved": savedCount})
+		}
+	}
+
+	drops, _ := s.combinedPromos(r.Context(), false)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"method":          res.Method,
+		"model_used":      res.ModelUsed,
+		"fallback_reason": res.FallbackReason,
+		"parsed":          res.Promos,
+		"saved":           savedCount,
+		"promos":          radar.EvaluatePromos(drops, s.store.Now()),
+	})
+}
+
+// callPoolModelForPromoParse uses an available in-pool model (preferring free nodes) to extract structured promo JSON.
+func (s *Server) callPoolModelForPromoParse(ctx context.Context, systemPrompt, userPrompt string) (string, string, error) {
+	sel, err := s.router.Select(router.SelectRequest{
+		RequestedModel: "tier-auto",
+		HasTools:       false,
+	})
+	if err != nil {
+		return "", "", fmt.Errorf("模型池暂无在线节点，已自动切换本地正则解析")
+	}
+	defer sel.Release()
+
+	p := sel.Provider
+	pCtx, cancel := context.WithTimeout(ctx, 14*time.Second)
+	defer cancel()
+
+	settings := s.store.GetSettings()
+	client := proxy.HTTPClientForProvider(p, settings.GlobalProxyURL, 14*time.Second)
+
+	if strings.EqualFold(p.Format, store.FormatAnthropic) {
+		payload := map[string]any{
+			"model":      p.Model,
+			"max_tokens": 1200,
+			"system":     systemPrompt,
+			"messages": []map[string]any{
+				{"role": "user", "content": userPrompt},
+			},
+		}
+		b, _ := json.Marshal(payload)
+		ep := strings.TrimRight(p.BaseURL, "/")
+		if !strings.HasSuffix(ep, "/messages") {
+			if strings.HasSuffix(ep, "/v1") {
+				ep += "/messages"
+			} else {
+				ep += "/v1/messages"
+			}
+		}
+		req, err := http.NewRequestWithContext(pCtx, http.MethodPost, ep, bytes.NewReader(b))
+		if err != nil {
+			return "", p.Name, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("anthropic-version", "2023-06-01")
+		if p.APIKey != "" {
+			req.Header.Set("x-api-key", p.APIKey)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			return "", p.Name, err
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			return "", p.Name, fmt.Errorf("HTTP %d", resp.StatusCode)
+		}
+		var parsed struct {
+			Content []struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			} `json:"content"`
+		}
+		if err := json.Unmarshal(body, &parsed); err != nil {
+			return "", p.Name, err
+		}
+		var texts []string
+		for _, blk := range parsed.Content {
+			if blk.Type == "text" && blk.Text != "" {
+				texts = append(texts, blk.Text)
+			}
+		}
+		return strings.Join(texts, "\n"), p.Name, nil
+	}
+
+	payload := map[string]any{
+		"model": p.Model,
+		"messages": []map[string]any{
+			{"role": "system", "content": systemPrompt},
+			{"role": "user", "content": userPrompt},
+		},
+		"max_tokens":  1200,
+		"temperature": 0.1,
+		"stream":      false,
+	}
+	b, _ := json.Marshal(payload)
+	ep := strings.TrimRight(p.BaseURL, "/")
+	if !strings.HasSuffix(ep, "/chat/completions") {
+		ep += "/chat/completions"
+	}
+	req, err := http.NewRequestWithContext(pCtx, http.MethodPost, ep, bytes.NewReader(b))
+	if err != nil {
+		return "", p.Name, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if p.APIKey != "" {
+		req.Header.Set("Authorization", "Bearer "+p.APIKey)
+	}
+	if strings.EqualFold(p.Vendor, "openrouter") {
+		req.Header.Set("HTTP-Referer", "http://127.0.0.1:8790")
+		req.Header.Set("X-Title", "LLM Hub Promo Parser")
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", p.Name, err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", p.Name, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	var parsed struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(body, &parsed); err != nil || len(parsed.Choices) == 0 {
+		return "", p.Name, fmt.Errorf("上游响应缺少 choices")
+	}
+	return parsed.Choices[0].Message.Content, p.Name, nil
 }
 
 func (s *Server) handleRadarRefresh(w http.ResponseWriter, r *http.Request) {
@@ -1059,10 +1376,13 @@ func (s *Server) handleMagicImport(w http.ResponseWriter, r *http.Request) {
 			Enabled:        true,
 			IsPaid:         false,
 			UseProxy:       c.UseProxy,
-			RPMLimit:       c.RPMLimit,
-			RPDLimit:       c.RPDLimit,
-			TPDLimit:       c.TPDLimit,
-			ResetTZ:        c.ResetTZ,
+			RPMLimit:        c.RPMLimit,
+			RPDLimit:        c.RPDLimit,
+			TPDLimit:        c.TPDLimit,
+			TotalTokenLimit: c.TotalTokenLimit,
+			BudgetGuard:     c.BudgetGuard,
+			ExpiryBoost:     c.ExpiryBoost,
+			ResetTZ:         c.ResetTZ,
 			MaxConcurrency: c.MaxConcurrency,
 			DialTimeoutMS:  c.DialTimeoutMS,
 			ContextWindowK: c.ContextWindowK,
@@ -1199,6 +1519,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 			"openrouter_key_set":     strings.TrimSpace(st.OpenRouterAPIKey) != "",
 			"openrouter_key_preview": maskKey(st.OpenRouterAPIKey),
 			"fx_rate_cny":            st.FXRateCNY,
+			"promo_feed_url":         st.PromoFeedURL,
 		})
 	case http.MethodPut:
 		var patch map[string]json.RawMessage
@@ -1231,6 +1552,12 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 					st.FXRateCNY = v
 				}
 			}
+			if raw, ok := patch["promo_feed_url"]; ok {
+				var v string
+				if json.Unmarshal(raw, &v) == nil {
+					st.PromoFeedURL = strings.TrimSpace(v)
+				}
+			}
 		})
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, err.Error())
@@ -1242,6 +1569,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 			"openrouter_key_set":     strings.TrimSpace(updated.OpenRouterAPIKey) != "",
 			"openrouter_key_preview": maskKey(updated.OpenRouterAPIKey),
 			"fx_rate_cny":            updated.FXRateCNY,
+			"promo_feed_url":         updated.PromoFeedURL,
 		})
 	default:
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")

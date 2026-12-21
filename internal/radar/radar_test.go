@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"llm-hub/internal/store"
 )
@@ -177,5 +178,49 @@ func TestPingTemplates(t *testing.T) {
 	res := PingTemplates(context.Background(), tpls, "")
 	if len(res) != 1 || !res[0].Reachable || res[0].StatusCode != http.StatusUnauthorized || res[0].ViaProxy {
 		t.Fatalf("unexpected ping result: %+v", res)
+	}
+}
+
+func TestAntMaaSTemplateMagicPasteAndPromos(t *testing.T) {
+	foundAnt := false
+	for _, tpl := range CuratedTemplates() {
+		if tpl.Key == "ant-maas" {
+			foundAnt = true
+			if !tpl.BudgetGuard || tpl.TotalTokenLimit <= 0 || tpl.UseProxy {
+				t.Fatalf("expected ant-maas template to have CN direct + BudgetGuard + TotalTokenLimit, got %+v", tpl)
+			}
+		}
+	}
+	if !foundAnt {
+		t.Fatalf("ant-maas template missing from CuratedTemplates")
+	}
+
+	curlSnippet := `curl https://maas-api.antdigital.com/v1/chat/completions -H "Authorization: Bearer ant-secret-key-123456" -d '{"model":"Ling-3.2-flash"}'`
+	parsed := ParseMagicPaste(curlSnippet)
+	if len(parsed.Candidates) != 1 || parsed.Candidates[0].Vendor != "ant-maas" || !parsed.Candidates[0].BudgetGuard || parsed.Candidates[0].TotalTokenLimit != 20_000_000 {
+		t.Fatalf("expected magic paste to auto-guard ant-maas, got %+v", parsed)
+	}
+
+	nowBefore := time.Date(2026, 12, 20, 1, 0, 0, 0, store.LoadLocation(store.TZShanghai))
+	views := EvaluatePromos(CuratedPromoDrops(), nowBefore)
+	if len(views) < 4 {
+		t.Fatalf("expected >=4 curated promo drops, got %d", len(views))
+	}
+	var zcode PromoDropView
+	for _, v := range views {
+		if v.ID == "zhipu-zcode-100m" {
+			zcode = v
+		}
+	}
+	if zcode.Expired || !zcode.ExpiringSoon || zcode.RemainingSec <= 0 {
+		t.Fatalf("expected zhipu-zcode-100m active & expiring soon on Dec 20 01:00, got %+v", zcode)
+	}
+
+	nowAfter := time.Date(2026, 12, 21, 10, 0, 0, 0, store.LoadLocation(store.TZShanghai))
+	viewsAfter := EvaluatePromos(CuratedPromoDrops(), nowAfter)
+	for _, v := range viewsAfter {
+		if v.ID == "zhipu-zcode-100m" && !v.Expired {
+			t.Fatalf("expected zhipu-zcode-100m expired after Dec 21 09:00 CST, got %+v", v)
+		}
 	}
 }

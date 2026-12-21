@@ -49,16 +49,18 @@ Running autonomous AI coding agents, CLI tools, and IDE assistants burns through
 - **Dual Protocol Bridge (OpenAI + Anthropic)**：
   - Native `/v1/chat/completions` (SSE streaming & non-streaming, preserving `tools`, `tool_calls`, `reasoning_content`).
   - `/v1/messages` Anthropic Messages endpoint with **automatic bidirectional Anthropic ↔ OpenAI translation**, letting Anthropic-only clients use free OpenAI-compatible models seamlessly!
-- **Quota-Aware Circuit Breaker & Midnight Auto-Reset**：
-  - Tracks per-provider RPM, RPD, TPD, and concurrency limits across `UTC` and `Asia/Shanghai` timezones.
-  - Exhausted free daily quotas sleep automatically until the provider's next local midnight reset.
+- **Quota-Aware Circuit Breaker, Lifetime Budget Guard & Expiry-First Boost**：
+  - Tracks per-provider RPM, RPD, TPD, and concurrency limits across `UTC` and `Asia/Shanghai` timezones, sleeping exhausted daily quotas until midnight reset.
+  - **Lifetime Budget Hard Lock (`防扣费锁`)**: Supports non-resetting `total_token_limit` / `total_req_limit` caps and `budget_guard` hard locks on prepaid credit depletion (e.g. Ant Digital MaaS TokenPlan), preventing surprise post-paid billing when bonus credits hit zero.
+  - **Timed Promo Expiry & Expiry-First Boost (`临期优先冲刺`)**: Automatically prioritizes free promo credits expiring within 72 hours (e.g. weekend token drops) so they are consumed first, and hard-locks nodes immediately upon expiration.
   - **Strict Zero-Cost Gate (`WORLD 0-¥`)**: One-click lock preventing any request from ever falling back into paid nodes.
-- **Global Free-Tier Radar & Lazy Onboarding**：
-  - Auto-detects macOS system proxy (`scutil --proxy`) on launch and live-fetches OpenRouter `$0` `:free` models.
-  - Built-in templates & live latency pings for OpenRouter, Google AI Studio (Gemini Free), Groq, Cerebras, GitHub Models, NVIDIA NIM, ModelScope, SiliconFlow, BigModel, and local Ollama/llama.cpp.
+- **Global Free-Tier Radar, Promo Intel Board & Lazy Onboarding**：
+  - Auto-detects macOS / Windows system proxy on launch and live-fetches OpenRouter `$0` `:free` models.
+  - Built-in **Live Free-Token Intel Board & AI Self-Parser (`免费 Token 情报板 · 活体自解析`)**: Paste any free-token post/chat snippet to auto-extract vendor, Base URL, quota, expiration, and billing risks via in-pool free models (with local regex fallback), then onboard with 1-click `budget_guard` / `expires_at` presets. Also supports custom JSON feed subscription (`promo_feed_url`).
+  - Built-in templates & live latency pings for OpenRouter, Google AI Studio (Gemini Free), Groq, Cerebras, GitHub Models, NVIDIA NIM, ModelScope, SiliconFlow, **Ant Digital MaaS (TokenPlan)**, BigModel / ZCode (`GLM-5.4` & Flash), and local Ollama/llama.cpp.
   - **Universal Local Scanner**: 1-click scan of local Ollama, LM Studio, llama.cpp/vLLM, shell env keys, and GitHub CLI.
-  - **Magic Paste**: Paste any API key (`sk-or-v1-...`, `AIza...`, `gsk_...`, `ms-...`, `nvapi-...`), `.env`, or `curl` snippet to auto-detect vendor & batch-add multi-tier presets.
-  - **3-Step Smoke Test (`3步体检`)**: Automatically verifies connectivity/TTFT, real structured `tool_calls`, and baseline safety behavior.
+  - **Magic Paste**: Paste any API key (`sk-or-v1-...`, `AIza...`, `gsk_...`, `ms-...`, `nvapi-...`), `.env`, or `curl` snippet (including `maas-api.antdigital.com` auto-guarded) to auto-detect vendor & batch-add multi-tier presets.
+  - **4-Step Smoke Test (`4步体检`)**: Automatically verifies connectivity/TTFT, real structured `tool_calls`, baseline safety tone, and **anti-quantization / strict-JSON IQ sanity** to flag silently degraded endpoints.
 - **Playful Mario Arcade Console (0% Idle CPU)**：
   - Daylight Kingdom / Underground Castle dark mode, custom 16x16 pixel SVG icons, offline pixel Chinese & arcade fonts, pure Web Audio 8-bit chiptune SFX, real-time SSE warp-pipe pulses, expandable failover traces, 10 real-data achievements, and a **Coin Rush (`摸鱼冲刺`)** mini-stage for unwinding while agents run.
 
@@ -97,7 +99,7 @@ flowchart LR
 
 ### Option 1: macOS Native App (`.dmg` — Recommended)
 
-1. Download **`LLM-Hub-v1.1.0-macos-arm64.dmg`** from [GitHub Releases](https://github.com/IceByte0X/llm-hub/releases/latest).
+1. Download **`LLM-Hub-v1.2.0-macos-arm64.dmg`** from [GitHub Releases](https://github.com/IceByte0X/llm-hub/releases/latest).
 2. Double-click the `.dmg` and drag **`LLM Hub.app`** into **`Applications`**.
 3. First launch (ad-hoc signed open-source build): right-click `LLM Hub.app` → **Open**, or run:
    ```bash
@@ -107,15 +109,15 @@ flowchart LR
 
 ### Option 2: Windows x64 (`.zip` — Zero Install)
 
-1. Download **`LLM-Hub-v1.1.0-windows-amd64.zip`** from [GitHub Releases](https://github.com/IceByte0X/llm-hub/releases/latest) and extract it.
+1. Download **`LLM-Hub-v1.2.0-windows-amd64.zip`** from [GitHub Releases](https://github.com/IceByte0X/llm-hub/releases/latest) and extract it.
 2. Double-click **`Start-LLM-Hub.bat`** (or **`Start-LLM-Hub-Silent.vbs`** for silent background mode without a console window) — it automatically launches the gateway, detects your Windows system proxy, and opens the arcade console at `http://127.0.0.1:8790`.
 
 ### Option 3: Headless Binary (`llm-hubd` for macOS / Linux)
 
-Download `llm-hubd-v1.1.0-macos-arm64.tar.gz` or `llm-hubd-v1.1.0-linux-amd64.tar.gz` from [Releases](https://github.com/IceByte0X/llm-hub/releases/latest):
+Download `llm-hubd-v1.2.0-macos-arm64.tar.gz` or `llm-hubd-v1.2.0-linux-amd64.tar.gz` from [Releases](https://github.com/IceByte0X/llm-hub/releases/latest):
 
 ```bash
-tar -xzf llm-hubd-v1.1.0-*.tar.gz
+tar -xzf llm-hubd-v1.2.0-*.tar.gz
 ./llm-hubd
 # Opens http://127.0.0.1:8790 (auto-falls back to 8791+ if port is busy)
 ```

@@ -144,3 +144,77 @@ func TestConcurrencySemaphoreAndLeastPressure(t *testing.T) {
 	}
 	selNoTool.Release()
 }
+
+func TestLifetimeBudgetCapAndExpiryBoost(t *testing.T) {
+	s, _ := store.New(t.TempDir())
+	now := time.Date(2026, 12, 20, 1, 0, 0, 0, time.UTC)
+	s.SetClock(func() time.Time { return now })
+
+	expSoon := now.Add(12 * time.Hour)
+	expPast := now.Add(-1 * time.Hour)
+
+	permanent, _ := s.CreateProvider(&store.Provider{
+		Name:        "Permanent Free",
+		Vendor:      "bigmodel",
+		BaseURL:     "https://example.test/v1",
+		Model:       "glm-4-flash",
+		Tier:        store.TierT1,
+		Enabled:     true,
+		ToolCapable: true,
+		Priority:    90,
+	})
+	expiring, _ := s.CreateProvider(&store.Provider{
+		Name:            "ZCode Weekend 100M",
+		Vendor:          "bigmodel",
+		BaseURL:         "https://example.test/v1",
+		Model:           "glm-5.4",
+		Tier:            store.TierT1,
+		Enabled:         true,
+		ToolCapable:     true,
+		Priority:        70,
+		TotalTokenLimit: 1000,
+		BudgetGuard:     true,
+		ExpiresAt:       &expSoon,
+		ExpiryBoost:     true,
+	})
+	expired, _ := s.CreateProvider(&store.Provider{
+		Name:        "Expired Promo",
+		Vendor:      "promo",
+		BaseURL:     "https://example.test/v1",
+		Model:       "old-promo",
+		Tier:        store.TierT1,
+		Enabled:     true,
+		ToolCapable: true,
+		Priority:    100,
+		ExpiresAt:   &expPast,
+	})
+
+	r := New(s)
+	if st := r.RuntimeStatus(expired); st.HealthStatus != "expired" {
+		t.Fatalf("expected expired status, got %+v", st)
+	}
+
+	sel, err := r.Select(SelectRequest{RequestedModel: "tier-t1", HasTools: true})
+	if err != nil || sel.Provider.ID != expiring.ID {
+		t.Fatalf("expected expiry-boosted node first, got %v err=%v", sel, err)
+	}
+	sel.Release()
+
+	_ = s.RecordSuccess(expiring.ID, 100, 600, 500)
+	updated, _ := s.GetProvider(expiring.ID)
+	if st := r.RuntimeStatus(updated); st.HealthStatus != "budget_capped" {
+		t.Fatalf("expected budget_capped status, got %+v", st)
+	}
+
+	now = now.Add(24 * time.Hour)
+	updatedNextDay, _ := s.GetProvider(expiring.ID)
+	if st := r.RuntimeStatus(updatedNextDay); st.HealthStatus != "expired" {
+		t.Fatalf("expected expired after +24h, got %+v", st)
+	}
+
+	sel2, err := r.Select(SelectRequest{RequestedModel: "tier-t1", HasTools: true})
+	if err != nil || sel2.Provider.ID != permanent.ID {
+		t.Fatalf("expected permanent provider fallback, got %v err=%v", sel2, err)
+	}
+	sel2.Release()
+}

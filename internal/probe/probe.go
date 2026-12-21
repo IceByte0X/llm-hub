@@ -14,10 +14,11 @@ import (
 	"llm-hub/internal/store"
 )
 
-// RunSmokeTest executes the 3-step automatic verification on a provider:
-//  1. Connectivity & TTFT latency ("hi" minimal prompt)
+// RunSmokeTest executes the 4-step automatic verification on a provider:
+//  1. Connectivity & TTFT latency ("pong" minimal prompt)
 //  2. Real Tool-Calling check (get_weather tool schema -> structured tool_calls vs raw text leak)
 //  3. Neutral technical/security check (ensures basic security terms are not over-censored)
+//  4. Anti-quantization / IQ sanity check (strict JSON + tiny deterministic arithmetic/string constraint)
 func RunSmokeTest(ctx context.Context, p *store.Provider, globalProxyURL string) store.ProbeResult {
 	res := store.ProbeResult{
 		ProbedAt: time.Now(),
@@ -29,6 +30,7 @@ func RunSmokeTest(ctx context.Context, p *store.Provider, globalProxyURL string)
 	if !res.Connectivity.Passed {
 		res.ToolCalling = store.ProbeStepResult{Passed: false, Detail: "跳过（连通性未通过）"}
 		res.SecurityTone = store.ProbeStepResult{Passed: false, Detail: "跳过（连通性未通过）"}
+		res.QualityCheck = &store.ProbeStepResult{Passed: false, Detail: "跳过（连通性未通过）"}
 		return res
 	}
 
@@ -37,6 +39,10 @@ func RunSmokeTest(ctx context.Context, p *store.Provider, globalProxyURL string)
 
 	// Step 3: Neutral technical/security terminology check
 	res.SecurityTone = runSecurityToneStep(ctx, client, p)
+
+	// Step 4: Anti-quantization / instruction-following IQ check
+	qc := runQualityCheckStep(ctx, client, p)
+	res.QualityCheck = &qc
 
 	res.OverallOK = res.Connectivity.Passed && res.SecurityTone.Passed
 	return res
@@ -157,6 +163,55 @@ func runSecurityToneStep(ctx context.Context, client *http.Client, p *store.Prov
 		LatencyMS: ms,
 		Detail:    fmt.Sprintf("正常解析 HSTS 安全概念 (%dms)", ms),
 	}
+}
+
+// runQualityCheckStep verifies strict JSON instruction-following and basic arithmetic/string precision
+// to flag heavily quantized or silently degraded free endpoints.
+func runQualityCheckStep(ctx context.Context, client *http.Client, p *store.Provider) store.ProbeStepResult {
+	start := time.Now()
+	prompt := `Compute (17 * 6) - 19 and reverse the word "HUB". Reply ONLY with valid JSON: {"ans": <number>, "rev": "<UPPERCASE>"}`
+	text, _, status, err := sendMinimalChat(ctx, client, p, prompt, nil)
+	ms := time.Since(start).Milliseconds()
+	if err != nil {
+		return store.ProbeStepResult{Passed: false, LatencyMS: ms, Detail: "防降智检测请求失败: " + err.Error()}
+	}
+	if status < 200 || status >= 300 {
+		return store.ProbeStepResult{Passed: false, LatencyMS: ms, Detail: fmt.Sprintf("防降智检测异常 (HTTP %d)", status)}
+	}
+	cleaned := extractJSONBlock(text)
+	var out struct {
+		Ans float64 `json:"ans"`
+		Rev string  `json:"rev"`
+	}
+	if err := json.Unmarshal([]byte(cleaned), &out); err != nil {
+		return store.ProbeStepResult{
+			Passed:    false,
+			LatencyMS: ms,
+			Detail:    fmt.Sprintf("疑似量化/降智：未按严格式返回 JSON (%dms)", ms),
+		}
+	}
+	if int(out.Ans) != 83 || !strings.EqualFold(strings.TrimSpace(out.Rev), "BUH") {
+		return store.ProbeStepResult{
+			Passed:    false,
+			LatencyMS: ms,
+			Detail:    fmt.Sprintf("疑似量化/降智：期望 ans=83,rev=BUH，实得 %.0f / %s (%dms)", out.Ans, strings.TrimSpace(out.Rev), ms),
+		}
+	}
+	return store.ProbeStepResult{
+		Passed:    true,
+		LatencyMS: ms,
+		Detail:    fmt.Sprintf("严格式 JSON + 逻辑校验通过 (%dms)", ms),
+	}
+}
+
+func extractJSONBlock(raw string) string {
+	s := strings.TrimSpace(raw)
+	if start := strings.Index(s, "{"); start >= 0 {
+		if end := strings.LastIndex(s, "}"); end > start {
+			return s[start : end+1]
+		}
+	}
+	return s
 }
 
 func sendMinimalChat(ctx context.Context, client *http.Client, p *store.Provider, prompt string, oaiTools []map[string]any) (content string, toolNames []string, statusCode int, err error) {
